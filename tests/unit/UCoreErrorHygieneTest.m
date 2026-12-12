@@ -71,6 +71,25 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             verifySessionClean(tc, g0, p0, f0, 'after a failed transformation');
         end
 
+        function initialEvalFailureWarnsUnderAdigatorId(tc)
+            % #271/#272: the warning adigator raises when its initial test
+            % evaluation of the user function fails is in the fork's
+            % adigator:<area>:<id> namespace (it was ADiGator:initialevalfail).
+            % Users switch it off by id, so the id is pinned here; nothing
+            % else references it, and a typo would otherwise go unseen.
+            % The warning is promoted to an error for this call, so the id is
+            % read off the error adigator rethrows rather than off lastwarn,
+            % which a warning in the error-path cleanup could overwrite.
+            fname = 'adigator_hyg_initeval';
+            writeUserFunction(fname, 'y = sum(x) + thisVariableDoesNotExist;');
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            s = warning('error', 'adigator:core:initialEvalFail');
+            tc.addTeardown(@warning, s);
+            tc.verifyError(@() adigatorGenJacFile(fname, {ax}, ...
+                struct('overwrite',1,'echo',0), 'Grd'), ...
+                'adigator:core:initialEvalFail');
+        end
+
         function generationSucceedsAfterAFailedGeneration(tc)
             % RE-ENTRY: a failed generation must not break the NEXT one in the
             % same session. erroringTransformLeavesSessionClean asserts the
@@ -127,7 +146,7 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             % actually about. Every failure injected elsewhere in this repo --
             % this class's undefined-variable fixture and all three
             % `mcGenNegative` variants -- dies in adigator's INITIAL TEST
-            % EVALUATION of the user function (`adigator.m:242`), which happens
+            % EVALUATION of the user function (`adigator.m:246`), which happens
             % before `Tfid` (`:556`) and `Dfid` (`:748`) are ever opened.
             % Measured, not assumed: that fixture's stack is
             % `badfx:2 -> adigator:242`. So none of them leaves adigator's own

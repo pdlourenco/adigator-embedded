@@ -50,7 +50,7 @@ end
 
 filepath = fullfile(outPath, funcName + ".m");
 [fid,msg] = fopen(filepath, 'w');
-if fid < 0, error("adigatorStructureToEmbedMfile:io", "Cannot open file: %s (%s)", filepath, msg); end
+if fid < 0, error("adigator:embed:io", "Cannot open file: %s (%s)", filepath, msg); end
 
 cleanupObj = onCleanup(@() fclose(fid));
 
@@ -128,7 +128,7 @@ if isstruct(val)
             % GatorNData / a function name; no two real paths collide). The guard
             % fails loud on the reachable leaf sub-case instead of silently
             % colliding two temps.
-            assert(~contains(flds{i}, '_'), 'adigatorStructureToEmbedMfile:tempNameClash', ...
+            assert(~contains(flds{i}, '_'), 'adigator:embed:tempNameClash', ...
                 'de-dup temp leaf name must be underscore-free; got ''%s''', flds{i});
             tname(i) = "c_" + regexprep(sub_lhs, '\W', '_');
             emit_value(fid, tname(i), v, indent);   % <temp> = <literal>;
@@ -162,7 +162,7 @@ if ischar(val)
     return
 end
 
-error('adigatorStructureToEmbedMfile:unsupported', ...
+error('adigator:embed:unsupportedDataType', ...
       'Unsupported type at %s: %s', lhs, class(val));
 end
 

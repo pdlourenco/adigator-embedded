@@ -445,3 +445,11 @@ CI warnings, deprecation notices, and MATLAB `checkcode` warnings should be
 addressed, not tolerated — ignored only when triggered on purpose, with a
 narrow suppression plus a one-line comment saying why. `CI_PLAN.md` treats the
 `checkcode` warning count as a ratchet (REQ-C-10); don't grow it.
+
+**Identifiers are `adigator:<area>:<id>`.** Give every warning and error you
+add an identifier in that form — `area` names the component, reusing an
+existing one where it fits (`embed`, `revgrad`, `loopbound`, …) — never a bare
+function name and never another vendor's namespace (`MATLAB:*`), even in code
+copied from elsewhere. MATLAB's own identifiers are still used where the code
+queries or switches off MATLAB's warnings. Many inherited raise sites carry no
+identifier, and a few use a two-part `adigator:<id>`; they predate the rule.

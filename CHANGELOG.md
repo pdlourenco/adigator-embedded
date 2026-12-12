@@ -97,6 +97,28 @@ matter only if you have been tracking `master`.
 
 ### Changed
 
+- **Warning and error identifiers that sat outside this toolbox's namespace
+  moved into it, as `adigator:<area>:<id>`.** If you switch one of these off
+  with `warning('off', id)` or catch it by identifier, use the new one:
+
+  | Old identifier | New identifier |
+  |---|---|
+  | `ADiGator:initialevalfail` (warning: the user function failed its first test evaluation) | `adigator:core:initialEvalFail` |
+  | `updatestruct:typeCoercion` (warning) | `adigator:embed:typeCoercion` |
+  | `structure_to_embed_mfile:io` | `adigator:embed:io` |
+  | `structure_to_embed_mfile:tempNameClash` | `adigator:embed:tempNameClash` |
+  | `emit_data_helper_file:unsupported` | `adigator:embed:unsupportedDataType` |
+  | `adigator_patch_derivative:headerNotFound` | `adigator:embed:headerNotFound` |
+  | `adigator_patch_derivative:globalNotFound` | `adigator:embed:globalNotFound` |
+  | `MATLAB:chckxy:<id>`, raised by `adigatorGenInterp2pp` | `adigator:interp2pp:<id>`, same suffix |
+
+  The `adigatorGenInterp2pp` input checks are a copy of MATLAB's spline data
+  checker and raised under MathWorks' `MATLAB:` namespace. They now raise under
+  this toolbox's own, so a `MATLAB:chckxy:*` setting no longer reaches them.
+  The nine suffixes are `XNotVector`, `XComplex`, `nan`, `NotEnoughPts`,
+  `RepeatedSites`, `EndslopeNaN`, `EndslopeInf`, `NumSitesMismatchValues` and
+  `IgnoreNaN`.
+
 - **Generated files carry a proper header, and say how to reproduce
   themselves.** Every generated file now opens with a `GENERATED FILE - do not
   edit` line, the tool version, an ISO 8601 timestamp, a **generation id**, and
@@ -184,14 +206,10 @@ matter only if you have been tracking `master`.
   and `adigatorStructureToEmbedMfile`, so every function this toolbox puts on
   the path is named `adigator*` or `cada*` (apart from `startupadigator` and
   `Contents`), and a test keeps it that way. None of the four was documented
-  for direct use. If you called one anyway, use the new name. If you caught a
-  warning or error by identifier: `updatestruct:typeCoercion` is now
-  `adigatorUpdateStruct:typeCoercion`; `structure_to_embed_mfile:io` and
-  `:tempNameClash` are now `adigatorStructureToEmbedMfile:io` and
-  `:tempNameClash`; and `emit_data_helper_file:unsupported` is now
-  `adigatorStructureToEmbedMfile:unsupported`. The `adigator:*` identifiers the
-  other two raise are unchanged. The rename also works the other way: these
-  helpers no longer shadow another toolbox's functions of the same name.
+  for direct use. If you called one anyway, use the new name; their warning and
+  error identifiers changed too (see `Changed`). The rename also works the
+  other way: these helpers no longer shadow another toolbox's functions of the
+  same name.
   Embedded data functions now name `adigatorStructureToEmbedMfile` in their
   header comment.
 
