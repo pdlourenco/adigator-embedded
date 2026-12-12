@@ -17,7 +17,7 @@ classdef IOutputModesTest < matlab.unittest.TestCase
             tc.applyFixture(PathFixture(fullfile(root,'lib')));
             tc.applyFixture(PathFixture(fullfile(root,'lib','cadaUtils')));
             tc.applyFixture(PathFixture(fullfile(root,'util')));
-            tc.applyFixture(PathFixture(fullfile(root,'embedding')));  % adigatorGenHesFile -> updatestruct (#84 hessianNonzerosMode)
+            tc.applyFixture(PathFixture(fullfile(root,'embedding')));  % adigatorGenHesFile -> adigatorUpdateStruct (#84 hessianNonzerosMode)
         end
     end
 

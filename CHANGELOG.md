@@ -174,6 +174,28 @@ matter only if you have been tracking `master`.
 
 ### Fixed
 
+- **Hessian generation no longer breaks when another toolbox defines
+  `updatestruct`.** Four internal helpers had generic names
+  (`updatestruct`, `error_restore_path`, `prune_adigator_mat`,
+  `structure_to_embed_mfile`), so a same-named function from another toolbox
+  on the path could take their place: `adigatorGenHesFile` then called the
+  other toolbox's `updatestruct` and failed with that toolbox's error. They are
+  now `adigatorUpdateStruct`, `adigatorErrorRestorePath`, `adigatorPruneMat`
+  and `adigatorStructureToEmbedMfile`, so every function this toolbox puts on
+  the path is named `adigator*` or `cada*` (apart from `startupadigator` and
+  `Contents`), and a test keeps it that way. None of the four was documented
+  for direct use. If you called one anyway, or caught its warning or error by
+  identifier, use the new name: the identifiers moved with it (for example
+  `adigatorUpdateStruct:typeCoercion`, `adigatorStructureToEmbedMfile:io`).
+  Embedded data functions now name `adigatorStructureToEmbedMfile` in their
+  header comment.
+
+- **Merging a `NaN` into a double field no longer warns that its value
+  changed.** `adigatorUpdateStruct` warned whenever the cast to the default's
+  class changed a value, and judged that with a comparison under which `NaN`
+  never equals itself. A cast that really loses the value still warns: `NaN`
+  into an integer field becomes 0, and `1.5` becomes 2.
+
 - **Generated files and error messages no longer send you to the wrong
   project.** Every generated file carried `Contact: mweinstein@ufl.edu` and
   "report to the sourceforge forums" - upstream ADiGator's support channels,

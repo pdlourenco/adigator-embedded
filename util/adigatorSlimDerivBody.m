@@ -5,7 +5,7 @@ function [newLines, info] = adigatorSlimDerivBody(mLines, fieldNames)
 % so the now-unreferenced Gator*Data index tables drop in the subsequent
 % prune. This is the R7b slice engine (issue #21); the embedded driver
 % supplies fieldNames from adigatorWrapperDemand and wires this in before
-% prune_adigator_mat, behind the opt-in slim_embed option.
+% adigatorPruneMat, behind the opt-in slim_embed option.
 %
 % ------------------------------ Inputs --------------------------------- %
 %   mLines     - string array (or cellstr) of the full _ADiGator* file.

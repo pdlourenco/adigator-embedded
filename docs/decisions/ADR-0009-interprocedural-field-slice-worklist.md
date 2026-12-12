@@ -61,7 +61,7 @@ reuses `adigatorFieldSlice` per function:
      caller's `Y.<field>` (re-slice the caller). Iterate until no demand set
      grows — monotone over finite field sets, so it terminates.
 4. **Re-emit** by reassembling the sliced blocks; the R7c peephole and
-   `prune_adigator_mat` then run unchanged, and the newly-unreferenced
+   `adigatorPruneMat` then run unchanged, and the newly-unreferenced
    per-subfunction index tables drop.
 5. **Soundness:** the existing eval-free closure gate runs **per function**
    (a call statement reads its callee-consumed input fields and writes its
@@ -120,5 +120,5 @@ reuses `adigatorFieldSlice` per function:
 - **Flatten/inline all subfunctions into one body, then reuse the existing
   intra-function slicer.** Rejected: inlining renames index references and
   fuses the per-function `Gator*Data` bindings, changing the `.mat` layout that
-  `prune_adigator_mat` and the runtime loader depend on — a much larger,
+  `adigatorPruneMat` and the runtime loader depend on — a much larger,
   riskier change than slicing each function in place.

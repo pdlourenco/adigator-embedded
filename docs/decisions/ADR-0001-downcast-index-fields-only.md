@@ -7,7 +7,7 @@ Accepted — 2026-06-18. Back-filled from the fix for `ANALYSIS.md` bug B1.
 ## Context
 
 To shrink the constant tables a generated derivative file carries (relevant for
-embedded targets), `prune_adigator_mat` (`embedding/prune_adigator_mat.m`, since
+embedded targets), `adigatorPruneMat` (`embedding/adigatorPruneMat.m`, since
 extracted from `adigatorGenDerFile_embedded.m`) down-casts integer-valued,
 non-sparse numeric fields to a narrow integer class. The Gator data struct holds two
 distinct kinds of field (see [`../DESIGN.md`](../DESIGN.md) §C-3): `Index*`
@@ -32,9 +32,9 @@ to their generated value.
 
 - Constant index tables still shrink; arithmetic constants stay correct.
 - `Data*` is the binding contract C-3 in `DESIGN.md`; this ADR is the rationale
-  reviewers cite when a future change touches `prune_adigator_mat`.
+  reviewers cite when a future change touches `adigatorPruneMat`.
 - The fix has landed: the down-cast is gated on `startsWith(idxName, "Index")`
-  in `embedding/prune_adigator_mat.m` and pinned by `tests/unit/UPruneMatTest.m`
+  in `embedding/adigatorPruneMat.m` and pinned by `tests/unit/UPruneMatTest.m`
   (`CI_PLAN.md` TS-U-04) — `Data*` staying `double` is a hard assertion
   (`dataFieldsStayDouble`), not a `KnownIssue`.
 - **Revisit** if a measured size win justifies narrowing `Data*` too — which

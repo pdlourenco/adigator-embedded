@@ -37,12 +37,12 @@ constants used in arithmetic** (`cadamatprint.m`).
 > R28 (workstream 1; workstreams 2–5 in #118–#121 remain). Where a
 > description below names a file/line (e.g. B1's old
 > `adigatorGenDerFile_embedded.m` location), §1.5 records where the code
-> actually lives now (`embedding/prune_adigator_mat.m`).
+> actually lives now (`embedding/adigatorPruneMat.m`).
 
 ### 1.1 Embedded pipeline (new code)
 
 **B1 — `Data*` constants are down-cast to integers (high severity).**
-`prune_adigator_mat` (`embedding/adigatorGenDerFile_embedded.m:209-216`)
+`adigatorPruneMat` (`embedding/adigatorGenDerFile_embedded.m:209-216`)
 down-casts *every* integer-valued, non-sparse numeric field to
 `uint32`/`int32`. This is safe for `Index*` fields, but `Data*` fields are
 value constants printed into arithmetic, e.g. for `y = A*x` with `A = eye(2)`
@@ -56,7 +56,7 @@ matrices, +/-1 stencils) are extremely common.
 (`startsWith(idxName,"Index")`); leave `Data*` as `double`.
 
 **B2 — `fprintf` format defect in the generated data-function header.**
-`embedding/structure_to_embed_mfile.m:38` uses a format string containing a
+`embedding/adigatorStructureToEmbedMfile.m:38` uses a format string containing a
 single (unescaped) `%` and no trailing `\n`:
 `'%% Auto-generated ... on %s\n% Helper file for ADiGator generated derivatives'`.
 MATLAB discards everything from the invalid conversion (`'% H...'`) onward, so
@@ -91,7 +91,7 @@ and mentions a function). Substring matching via `contains` is fragile —
 anchor on a regexp like `^\s*function\b.*\b<name>\s*\(`.
 
 **B5 — `structout` can be undefined.**
-In `prune_adigator_mat` (`adigatorGenDerFile_embedded.m:178-228`), if none of
+In `adigatorPruneMat` (`adigatorGenDerFile_embedded.m:178-228`), if none of
 `funnames` is a field of the loaded struct, `structout` is never assigned and
 the function errors with a confusing message. Initialize `structout = struct();`.
 
@@ -1274,7 +1274,7 @@ the vectorization/matrix-algebra **efficiency** question, settled by measurement
 
 | Item | Status |
 |------|--------|
-| B1 (`Data*` down-cast) | **Fixed** — down-cast restricted to `Index*`; pruner extracted to `embedding/prune_adigator_mat.m`; pinned by `tests/unit/UPruneMatTest.m`. The fix landed together with integer/logical class preservation in `structure_to_embed_mfile.m` (salvaged from PR #1) — the two are coupled: preserving integer classes in the inline emitter without restricting the down-cast would have *extended* the corruption to inline mode. |
+| B1 (`Data*` down-cast) | **Fixed** — down-cast restricted to `Index*`; pruner extracted to `embedding/adigatorPruneMat.m`; pinned by `tests/unit/UPruneMatTest.m`. The fix landed together with integer/logical class preservation in `adigatorStructureToEmbedMfile.m` (salvaged from PR #1) — the two are coupled: preserving integer classes in the inline emitter without restricting the down-cast would have *extended* the corruption to inline mode. |
 | B2 (format string) | **Fixed** — pinned by `tests/unit/UEmbedMfileTest.m`. |
 | B5 (`structout` undefined) | **Fixed** in the extracted pruner. |
 | B15 (`OuterLoopMaxLenght` crash) | **Fixed** (see §1.3a). |
@@ -1286,7 +1286,7 @@ the vectorization/matrix-algebra **efficiency** question, settled by measurement
 | B10 (`JacobianStructure` vs remapped shapes) | **Fixed** — the remap is recorded and the unrolled `nzlocs` are decomposed with `ind2sub` into the displayed shape. Guarded by `jacScalarOfMatrix` / `jacMatrixOfScalar`. |
 | Pruner near-integer tolerance | **Fixed** — exact `isequal(A,round(A))` check (salvaged from PR #1). |
 | `coder.load` path override | Optional `mat_filepath` argument added to `adigator_patch_derivative` (salvaged from PR #1, but defaulting to the file *name* so generated code stays relocatable). |
-| Test hygiene | `adigator.m` now clears its transformation-state globals on exit; `updatestruct` warns on lossy type coercion (salvaged from PR #1). |
+| Test hygiene | `adigator.m` now clears its transformation-state globals on exit; `adigatorUpdateStruct` warns on lossy type coercion (salvaged from PR #1). |
 | B3 (patcher multi-match deletion) | **Fixed** — matched guard lines deleted in one operation; pinned by `tests/unit/UPatchTest.m` (synthetic file with two loader guards and sentinel lines). |
 | B4 (patcher header matching) | **Fixed** — function headers located by an anchored regexp on the definition line; a lookalike subfunction whose name contains the target as a substring is exercised in `UPatchTest`. |
 | B6 (pruned `.mat` re-differentiation) | **Mitigated** — explicit notice printed when pruning strips the higher-order metadata. |
@@ -1294,7 +1294,7 @@ the vectorization/matrix-algebra **efficiency** question, settled by measurement
 | B12 (option-field case folding) | **Fixed** — parsers read the user's struct with the field name as given and lower-case only the destination; end-to-end upper-case-spelling case in `UOptionsTest`. |
 | B14 (gradient/Hessian `_Grd` collision) | **Won't fix (documented as benign)** — `adigatorGenJacFile(...,'Grd')` and `adigatorGenHesFile` generate *equivalent* `myfun_Grd`/`myfun_ADiGatorGrd` files (same first derivative, same column-gradient convention), so the overwrite cannot change results. Noted in `adigatorGenDerFile_embedded` help. |
 | §2.1 item 1 (precomputed linear indices) | **Implemented for the wrappers** — in embed modes (`l`/`i`) the Jacobian/gradient/Hessian wrappers emit literal generation-time scatter-index vectors instead of runtime `_location` arithmetic (classic mode unchanged). This is the corrected re-implementation of closed PR #1's "Level 1": the index derivation matches `output.HessianStructure`/the conventions exactly, and the `sparse*LiteralScatter` cases in `IEmbedModesTest` verify cross-mode numeric equality. |
-| §2.1 items 3–4 (index dedup, range compression) | **Implemented in the inline emitter** — `structure_to_embed_mfile` deduplicates identical sibling arrays (one copy, aliasing the rest) instead of repeating literals, and emits integer-valued arithmetic progressions as `a:s:b` (constants as `repmat`), with class casts preserved (single-precision class preservation fixed along the way). **ERT-safety (#80):** the shared copy is bound to a **local temp** and the aliases reference that temp (`c_S_…_IndexN`), never the sibling struct field — `S.x.B = S.x.A` reads the struct then adds field B, which strict Embedded Coder rejects (it surfaced as the rolled-Hessian `Index5` failure at n≥32); the temp keeps the single-copy benefit with no read-then-add. Pinned by `dedupAliasesRepeatedSiblings`/`rangeCompression` in `UEmbedMfileTest` (the former asserts the ERT-safe-temp form + no struct-field self-alias). |
+| §2.1 items 3–4 (index dedup, range compression) | **Implemented in the inline emitter** — `adigatorStructureToEmbedMfile` deduplicates identical sibling arrays (one copy, aliasing the rest) instead of repeating literals, and emits integer-valued arithmetic progressions as `a:s:b` (constants as `repmat`), with class casts preserved (single-precision class preservation fixed along the way). **ERT-safety (#80):** the shared copy is bound to a **local temp** and the aliases reference that temp (`c_S_…_IndexN`), never the sibling struct field — `S.x.B = S.x.A` reads the struct then adds field B, which strict Embedded Coder rejects (it surfaced as the rolled-Hessian `Index5` failure at n≥32); the temp keeps the single-copy benefit with no read-then-add. Pinned by `dedupAliasesRepeatedSiblings`/`rangeCompression` in `UEmbedMfileTest` (the former asserts the ERT-safe-temp form + no struct-field self-alias). |
 | §2.1 item 2 (`uint16` narrowing) | **Rejected** — `uint16` saturates at 65535, which index *arithmetic* in generated code can plausibly reach for moderate problem sizes (a 300-variable Jacobian already has unrolled indices near 10⁵), turning overflow into silent saturation. `uint32` (range ~4·10⁹) is kept as the narrowing floor. |
 | CI plan Phase 4 (ratchets) | **Implemented** — `ci_lint` gains a findings-count ratchet against `tests/lint_baseline.txt`, and a new `ci_coverage` step reports the aggregate line rate of `lib`/`util`/`embedding` (Cobertura artifact) and gates against `tests/coverage_baseline.txt`. Both baselines self-bootstrap: absent file → report-only; the first CI run supplies the numbers to commit. |
 | PR #1 architectural commits (direct emission + literal linidx) | Discarded — right direction (§2.1) but defective: `compute_wrapper_linidx` called with swapped size arguments at both call sites, second differentiation cannot parse `persistent`/`coder.*` statements, inline mode references a nonexistent struct level, and classic mode was left inconsistent with embed modes. To be reimplemented once TS-I-01 exists. |
@@ -1340,8 +1340,8 @@ the vectorization/matrix-algebra **efficiency** question, settled by measurement
    tables again.
 3. **Deduplicate index tables.** ADiGator frequently emits identical index
    vectors under different `Index*` names (same overmap reused). A
-   content-hash pass in `prune_adigator_mat` can alias duplicates to one
-   field before `structure_to_embed_mfile` emission; with `coder.const` the
+   content-hash pass in `adigatorPruneMat` can alias duplicates to one
+   field before `adigatorStructureToEmbedMfile` emission; with `coder.const` the
    compiler may pool them anyway, but in `'i'` (inline) mode the *source text*
    shrinks dramatically.
 4. **Range-compress index literals.** `cadaindprint` already collapses

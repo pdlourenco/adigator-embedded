@@ -188,7 +188,7 @@ addpath(CallingDir);
 UserFun = str2func(UserFunName);
 % Output Check
 if nargout(UserFun) ~= 1
-  error_restore_path(original_path,'User function must contain single output');
+  adigatorErrorRestorePath(original_path,'User function must contain single output');
 end
 
 % Store the path to the generated files (v2.0)
@@ -200,7 +200,7 @@ if exist(ADiGator_GeneratedFiles.Grd,'file')
     delete(ADiGator_GeneratedFiles.Grd);
     rehash
   else
-    error_restore_path(original_path,['The file ',ADiGator_GeneratedFiles.Grd,' already exists, ',...
+    adigatorErrorRestorePath(original_path,['The file ',ADiGator_GeneratedFiles.Grd,' already exists, ',...
       'quitting transformation. To set manual overwrite of file use ',...
       '''''adigatorOptions(''OVERWRITE'',1);''''. Alternatively, delete the ',...
       'existing file and any associated .mat file.']);
@@ -211,7 +211,7 @@ if exist(ADiGator_GeneratedFiles.Hes,'file')
     delete(ADiGator_GeneratedFiles.Hes);
     rehash
   else
-    error_restore_path(original_path,['The file ',ADiGator_GeneratedFiles.Hes,' already exists, ',...
+    adigatorErrorRestorePath(original_path,['The file ',ADiGator_GeneratedFiles.Hes,' already exists, ',...
       'quitting transformation. To set manual overwrite of file use ',...
       '''''adigatorOptions(''OVERWRITE'',1);''''. Alternatively, delete the ',...
       'existing file and any associated .mat file.']);
@@ -768,7 +768,7 @@ output.GenFiles(1).main = ADiGator_GeneratedFiles.Grd;
 output.GenFiles(1).name = GrdFileName;
 output.GenFiles(1).func = ADi_DerivFuns;
 % second derivative - Hessian (v2.0)
-output.GenFiles(2) = updatestruct(output.GenFiles(1),ADi_DerivFiles2);
+output.GenFiles(2) = adigatorUpdateStruct(output.GenFiles(1),ADi_DerivFiles2);
 output.GenFiles(2).main = ADiGator_GeneratedFiles.Hes;
 output.GenFiles(2).name = HesFileName;
 output.GenFiles(2).func = ADi_DerivFuns2;
