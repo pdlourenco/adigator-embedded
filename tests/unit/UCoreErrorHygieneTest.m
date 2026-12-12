@@ -241,7 +241,7 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
         function errorRestorePathEmitsLiteralMessageWithId(tc)
             % M5 (#121): adigatorErrorRestorePath called `error(msg)`, which raised
             % with an EMPTY identifier. The fix raises under the fork's adigator:*
-            % id via error('adigator:generationError','%s',msg). The id and the
+            % id via error('adigator:core:generationError','%s',msg). The id and the
             % path-restore are the load-bearing assertions here; the '%s' keeps a
             % composed message with '\' or '%' literal (defensive - single-arg
             % error is already literal in current MATLAB, but it guards Octave /
@@ -263,7 +263,7 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
                 caught = true;
             end
             tc.verifyTrue(caught, 'adigatorErrorRestorePath must raise an error (M5)');
-            tc.verifyEqual(ME.identifier, 'adigator:generationError', ...
+            tc.verifyEqual(ME.identifier, 'adigator:core:generationError', ...
                 'the error must carry the adigator:* id (M5)');
             tc.verifyEqual(ME.message, badmsg, ...
                 'the message must be raised verbatim, not printf-interpreted (M5)');

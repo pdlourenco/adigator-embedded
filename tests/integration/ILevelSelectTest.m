@@ -50,9 +50,9 @@ classdef ILevelSelectTest < matlab.unittest.TestCase
                 'adigator:derLevels:type');
             % adigatorOptions validates the field at parse time
             tc.verifyError(@() adigatorOptions('der_levels',3), ...
-                'adigator:derLevels');
+                'adigator:derLevels:range');
             tc.verifyError(@() adigatorOptions('der_levels',1.5), ...
-                'adigator:derLevels');
+                'adigator:derLevels:type');
             tc.verifyEqual(adigatorOptions('der_levels',[2 1]).der_levels, [1 2]);
         end
 

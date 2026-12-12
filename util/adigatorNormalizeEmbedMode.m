@@ -27,7 +27,7 @@ if isempty(mode) && ~ischar(mode)
     return
 end
 if ~ischar(mode) || isempty(mode)
-    error('adigator:embedMode', ...
+    error('adigator:embed:invalidMode', ...
         'EMBED_MODE must be ''c''/''classic'', ''l''/''coderload'', or ''i''/''inline''');
 end
 % NOTE: explicit name mapping -- first-letter truncation would conflate
@@ -40,7 +40,7 @@ switch lower(mode)
     case {'i','inline'}
         mode = 'i';
     otherwise
-        error('adigator:embedMode', ...
+        error('adigator:embed:invalidMode', ...
             'unknown EMBED_MODE ''%s'' (use ''c''/''classic'', ''l''/''coderload'', ''i''/''inline'')', mode);
 end
 end

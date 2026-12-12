@@ -7,5 +7,5 @@ function adigatorErrorRestorePath(original_path,msg) % always restore path when 
 % a printf template), but '%s' keeps it literal on runtimes that do interpret it
 % (e.g. Octave) and guards against future multi-arg misuse.
 path(original_path);
-error('adigator:generationError','%s',msg);
+error('adigator:core:generationError','%s',msg);
 end

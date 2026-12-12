@@ -49,7 +49,7 @@ and this is a living record.
 | State-based docs rule | adopted | `REVIEW_CONTEXT.md` principle 8 |
 | Known-bug lifecycle, two mechanisms (ADR-0012) | adopted | `KnownIssue` / `assumeFail` + the `Bnn` register |
 | Traceability matrix (REQ × TS ids) | converged independently | `CI_PLAN.md`; predates the seed's version |
-| `docs/analyses/README.md` — the four rules | adopted 2026-08-04 | codifies existing practice; the `ANALYSIS.md` register exception is called out |
+| `docs/analyses/README.md` — the four rules | adapted 2026-12-12 | codifies existing practice; the `ANALYSIS.md` register exception is called out. Rule 3 adds a rename exception: a PR that renames something a merged snapshot cites adds one dated old → new note under the snapshot's header and edits nothing else (#272) |
 | `CONTRIBUTING.md` §"Reviewing an open PR" (ADR-0008) | adapted 2026-08-04 | output channel defaults to a single PR comment, not inline comments — matches what this repo actually does |
 | Deferral-sweep step | adopted 2026-08-04 | attached to ROADMAP-row closure rather than a phase ritual (this repo has no phase-completion ceremony) |
 | Drift-hardening doctrine (ADR-0011) | adapted 2026-08-04 | the three-line doctrine only; the full contract-gate catalogue is more than this repo needs |

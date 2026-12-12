@@ -11,6 +11,8 @@ references are relative to that commit and will drift.
 > here is a contract**; where a finding says a contract and an implementation
 > disagree, the finding names both sides and stops (CLAUDE.md §3).
 
+> **Renamed since this snapshot** (2026-12-12, #272): `prune_adigator_mat` → `adigatorPruneMat`; `structure_to_embed_mfile` → `adigatorStructureToEmbedMfile`; `structure_to_embed_mfile:io` → `adigator:embed:io`; `emit_data_helper_file:unsupported` → `adigator:embed:unsupportedDataType`; `adigator_patch_derivative:headerNotFound` → `adigator:embed:headerNotFound`; `MATLAB:chckxy:*` → `adigator:interp2pp:*`; `adigator:symbolicIndex` → `adigator:core:symbolicIndex`. Names, quotes and `file:line` references below are as at this snapshot's anchor commit.
+
 ## 0. Scope, method, and what this review could and could not establish
 
 **Scope.** Everything in the tree: the transformation engine (`adigator*.m`,

@@ -452,4 +452,5 @@ existing one where it fits (`embed`, `revgrad`, `loopbound`, …) — never a ba
 function name and never another vendor's namespace (`MATLAB:*`), even in code
 copied from elsewhere. MATLAB's own identifiers are still used where the code
 queries or switches off MATLAB's warnings. Many inherited raise sites carry no
-identifier, and a few use a two-part `adigator:<id>`; they predate the rule.
+identifier; they predate the rule and are being given one folder by folder
+(#273).

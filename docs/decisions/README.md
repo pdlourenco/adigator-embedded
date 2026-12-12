@@ -149,7 +149,9 @@ Contracts section (binding conventions), or for purely mechanical choices
   data-dependent (symbolic) indexing stays unsupported — a **limitation policy**
   (not a contract change); the fix is *error quality* (an actionable error
   pointing to the logical-weight-sum rewrite), never a wrong derivative
-  (B19/B20; issues #101/#108; pinned by `ISymbolicIndexTest`).
+  (B19/B20; issues #101/#108; pinned by `ISymbolicIndexTest`). **Amended
+  2026-12-12**: the error's identifier is now `adigator:core:symbolicIndex`
+  (#272).
 - [ADR-0025](ADR-0025-guide-code-snippets-from-fixtures.md) — **Accepted**:
   user-guide *generated*-code samples load an excerpt from the committed golden
   fixture via `listings` `\lstinputlisting` with **named text-marker ranges**

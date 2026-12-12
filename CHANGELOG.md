@@ -97,9 +97,10 @@ matter only if you have been tracking `master`.
 
 ### Changed
 
-- **Warning and error identifiers that sat outside this toolbox's namespace
-  moved into it, as `adigator:<area>:<id>`.** If you switch one of these off
-  with `warning('off', id)` or catch it by identifier, use the new one:
+- **Warning and error identifiers that sat outside this toolbox's namespace,
+  or inside it without an area, now take the form `adigator:<area>:<id>`.**
+  If you switch one of these off with `warning('off', id)` or catch it by
+  identifier, use the new one:
 
   | Old identifier | New identifier |
   |---|---|
@@ -111,6 +112,12 @@ matter only if you have been tracking `master`.
   | `adigator_patch_derivative:headerNotFound` | `adigator:embed:headerNotFound` |
   | `adigator_patch_derivative:globalNotFound` | `adigator:embed:globalNotFound` |
   | `MATLAB:chckxy:<id>`, raised by `adigatorGenInterp2pp` | `adigator:interp2pp:<id>`, same suffix |
+  | `adigator:symbolicIndex` (data-dependent indexing is not supported) | `adigator:core:symbolicIndex` |
+  | `adigator:generationError` (a generator stopped, e.g. its output file exists) | `adigator:core:generationError` |
+  | `adigator:derOutput` (invalid `der_output`) | `adigator:derOutput:invalid` |
+  | `adigator:jacOutputRemoved` (the removed `jac_output` option) | `adigator:derOutput:jacOutputRemoved` |
+  | `adigator:derLevels` (invalid `der_levels`) | `adigator:derLevels:type` for a value that is not a vector of nonnegative integers, `adigator:derLevels:range` for a level above 2 — the ids the generators already raise for the same input |
+  | `adigator:embedMode` (invalid `embed_mode`) | `adigator:embed:invalidMode` |
 
   The `adigatorGenInterp2pp` input checks are a copy of MATLAB's spline data
   checker and raised under MathWorks' `MATLAB:` namespace. They now raise under
