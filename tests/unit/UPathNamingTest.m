@@ -11,9 +11,13 @@ classdef UPathNamingTest < matlab.unittest.TestCase
     % Hessian generation failed with the other toolbox's error.
     %
     % The folder list is read from startupadigator.m itself, not repeated here,
-    % so a folder added to the startup script is covered without editing this
-    % test. Class folders (@cada, @cadastruct) are subfolders and are not
-    % scanned: their methods resolve by dispatch, not by path lookup.
+    % so a folder added to the startup script is scanned automatically; the
+    % pin test startupFoldersParseAsExpected then fails by name until its
+    % expected list is updated, so a respelled addpath cannot silently narrow
+    % the scan. The methods inside class folders (@cada, @cadastruct) are not
+    % scanned - they resolve by dispatch, not by path lookup - but the names of
+    % class (@*) and package (+*) folders are, since a class or package name is
+    % itself a name on the path.
     %
     % Exceptions: startupadigator (the documented entry point users type) and
     % Contents (the toolbox's help listing). Both are user-facing by name.
@@ -52,6 +56,16 @@ classdef UPathNamingTest < matlab.unittest.TestCase
                 tc.assertTrue(isfolder(folder), sprintf( ...
                     'startupadigator.m adds a folder that does not exist: %s', folders{d}));
                 files = dir(folder);
+                % @class and +package folders put their own name on the path
+                subdirs = files([files.isdir]);
+                for k = 1:numel(subdirs)
+                    sd = subdirs(k).name;
+                    if numel(sd) < 2 || ~any(sd(1) == '@+'); continue; end
+                    nScanned = nScanned + 1;
+                    if ~any(startsWith(sd(2:end), UPathNamingTest.Prefixes))
+                        offenders(end+1,1) = string(fullfile(folders{d}, sd)); %#ok<AGROW>
+                    end
+                end
                 files = files(~[files.isdir]);
                 for k = 1:numel(files)
                     [~, name, ext] = fileparts(files(k).name);
@@ -90,10 +104,10 @@ classdef UPathNamingTest < matlab.unittest.TestCase
             % The quoted segments, joined with filesep, give the folder
             % relative to the root ('' for the root itself).
             txt = fileread(fullfile(root, 'startupadigator.m'));
-            lines = regexp(txt, '^[ \t]*addpath\(([^\n]*)\)[ \t]*;', 'tokens', 'lineanchors');
-            folders = cell(1, numel(lines));
-            for k = 1:numel(lines)
-                parts = regexp(lines{k}{1}, '''([^'']*)''', 'tokens');
+            calls = regexp(txt, '^[ \t]*addpath\(([^\n]*)\)[ \t]*;', 'tokens', 'lineanchors');
+            folders = cell(1, numel(calls));
+            for k = 1:numel(calls)
+                parts = regexp(calls{k}{1}, '''([^'']*)''', 'tokens');
                 parts = [parts{:}];
                 if isempty(parts)
                     folders{k} = '';

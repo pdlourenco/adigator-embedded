@@ -184,9 +184,14 @@ matter only if you have been tracking `master`.
   and `adigatorStructureToEmbedMfile`, so every function this toolbox puts on
   the path is named `adigator*` or `cada*` (apart from `startupadigator` and
   `Contents`), and a test keeps it that way. None of the four was documented
-  for direct use. If you called one anyway, or caught its warning or error by
-  identifier, use the new name: the identifiers moved with it (for example
-  `adigatorUpdateStruct:typeCoercion`, `adigatorStructureToEmbedMfile:io`).
+  for direct use. If you called one anyway, use the new name. If you caught a
+  warning or error by identifier: `updatestruct:typeCoercion` is now
+  `adigatorUpdateStruct:typeCoercion`; `structure_to_embed_mfile:io` and
+  `:tempNameClash` are now `adigatorStructureToEmbedMfile:io` and
+  `:tempNameClash`; and `emit_data_helper_file:unsupported` is now
+  `adigatorStructureToEmbedMfile:unsupported`. The `adigator:*` identifiers the
+  other two raise are unchanged. The rename also works the other way: these
+  helpers no longer shadow another toolbox's functions of the same name.
   Embedded data functions now name `adigatorStructureToEmbedMfile` in their
   header comment.
 

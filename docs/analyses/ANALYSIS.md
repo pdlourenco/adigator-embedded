@@ -42,7 +42,7 @@ constants used in arithmetic** (`cadamatprint.m`).
 ### 1.1 Embedded pipeline (new code)
 
 **B1 — `Data*` constants are down-cast to integers (high severity).**
-`adigatorPruneMat` (`embedding/adigatorGenDerFile_embedded.m:209-216`)
+The pruner (then inline at `embedding/adigatorGenDerFile_embedded.m:209-216`; now `adigatorPruneMat`)
 down-casts *every* integer-valued, non-sparse numeric field to
 `uint32`/`int32`. This is safe for `Index*` fields, but `Data*` fields are
 value constants printed into arithmetic, e.g. for `y = A*x` with `A = eye(2)`
@@ -56,7 +56,7 @@ matrices, +/-1 stencils) are extremely common.
 (`startsWith(idxName,"Index")`); leave `Data*` as `double`.
 
 **B2 — `fprintf` format defect in the generated data-function header.**
-`embedding/adigatorStructureToEmbedMfile.m:38` uses a format string containing a
+The data-function emitter (now `adigatorStructureToEmbedMfile`; line 38 at the time) uses a format string containing a
 single (unescaped) `%` and no trailing `\n`:
 `'%% Auto-generated ... on %s\n% Helper file for ADiGator generated derivatives'`.
 MATLAB discards everything from the invalid conversion (`'% H...'`) onward, so
@@ -91,7 +91,7 @@ and mentions a function). Substring matching via `contains` is fragile —
 anchor on a regexp like `^\s*function\b.*\b<name>\s*\(`.
 
 **B5 — `structout` can be undefined.**
-In `adigatorPruneMat` (`adigatorGenDerFile_embedded.m:178-228`), if none of
+In the pruner (then inline at `adigatorGenDerFile_embedded.m:178-228`; now `adigatorPruneMat`), if none of
 `funnames` is a field of the loaded struct, `structout` is never assigned and
 the function errors with a confusing message. Initialize `structout = struct();`.
 
