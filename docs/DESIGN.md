@@ -37,7 +37,7 @@ stripped of its runtime dependencies and handed to MATLAB Coder.
 | `adigator.m`, `adigatorOptions.m`, `adigatorCreate*Input.m` | Entry points: drive the overloaded evaluation pass and emit the derivative file. |
 | `lib/@cada`, `lib/@cadastruct`, `lib/cadaUtils`, `lib/adigatorInput.m` | The transformation engine. `@cada` is the overloaded numeric class (one `classdef` carrying value size, sparsity, and derivative metadata); `@cadastruct` overloads structs/cells; `adigatorInput` (a single-file `classdef`) defines derivative/auxiliary inputs. The overloaded methods (`cadaunarymath`, `cadabinaryarraymath`, `mtimes`, `sum`, `subsref`/`subsasgn`, `horzcat`/`vertcat`, …) hold the derivative rules. |
 | `util/` | User-facing generators that wrap `adigator`: `adigatorGenJacFile`, `adigatorGenHesFile`, the `adigatorGenFiles4{Fmincon,Fminunc,Fsolve,Ipopt,gpops2}` black-box helpers, and the compression utilities `adigatorColor` / `adigatorUncompressJac`. |
-| `embedding/` | The embedded fork: `adigatorGenDerFile_embedded` (orchestrates pruning + emission), `prune_adigator_mat` (prunes/down-casts the Gator data struct), `structure_to_embed_mfile` (emits a data function from the Gator data struct), `adigator_patch_derivative` (rewrites the generated file for codegen), `updatestruct`. |
+| `embedding/` | The embedded fork: `adigatorGenDerFile_embedded` (orchestrates pruning + emission), `adigatorPruneMat` (prunes/down-casts the Gator data struct), `adigatorStructureToEmbedMfile` (emits a data function from the Gator data struct), `adigator_patch_derivative` (rewrites the generated file for codegen), `adigatorUpdateStruct`. |
 | `tests/`, `examples/` | The `matlab.unittest` suite (`tests/{unit,integration,system}`, driven by `tests/ci_local.m`); worked examples (jacobians, hessians, stiff ODEs, optimization); and `tests/legacy/test_unarymath_rules.m`, the legacy finite-difference rule harness the suite was built from. |
 
 ## The static tape
@@ -149,7 +149,7 @@ In the generated data (`.mat` for `'c'`/`'l'`, source for `'i'`):
 hold **numeric value constants used in arithmetic**. The two are *not*
 interchangeable — integer down-casting applies to `Index*` only; `Data*` stays
 `double` (see [ADR-0001](decisions/ADR-0001-downcast-index-fields-only.md), and
-`ANALYSIS.md` B1, now fixed in `embedding/prune_adigator_mat.m`).
+`ANALYSIS.md` B1, now fixed in `embedding/adigatorPruneMat.m`).
 
 *Verified by:* `tests/unit/UPruneMatTest.m` (`CI_PLAN.md` TS-U-04) — `Data*`
 stays `double` is a hard assertion (`dataFieldsStayDouble`).

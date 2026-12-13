@@ -116,7 +116,7 @@ Contracts section (binding conventions), or for purely mechanical choices
   binaries not committed (issue #87, supports the #80 v2 engine work).
 - [ADR-0019](ADR-0019-rolled-embeddable-path-scatter-deferred.md) — the **rolled**
   (`unroll=0`) form is the embeddable path (ERT-safe de-dup via a local temp in
-  `structure_to_embed_mfile`); the O(n²) fixed-size-scatter efficiency rewrite is
+  `adigatorStructureToEmbedMfile`); the O(n²) fixed-size-scatter efficiency rewrite is
   deferred to R21 (issue #80 Gap B, Path A). **Amended 2026-07-31**: its
   flat-stack evidence is **gradient-only** — the rolled Hessian is 63× the
   hand-written reference at n=64 (#217), and its unrolled 16.9 KB figure does not
@@ -149,7 +149,9 @@ Contracts section (binding conventions), or for purely mechanical choices
   data-dependent (symbolic) indexing stays unsupported — a **limitation policy**
   (not a contract change); the fix is *error quality* (an actionable error
   pointing to the logical-weight-sum rewrite), never a wrong derivative
-  (B19/B20; issues #101/#108; pinned by `ISymbolicIndexTest`).
+  (B19/B20; issues #101/#108; pinned by `ISymbolicIndexTest`). **Amended
+  2026-12-12**: the error's identifier is now `adigator:core:symbolicIndex`
+  (#272).
 - [ADR-0025](ADR-0025-guide-code-snippets-from-fixtures.md) — **Accepted**:
   user-guide *generated*-code samples load an excerpt from the committed golden
   fixture via `listings` `\lstinputlisting` with **named text-marker ranges**

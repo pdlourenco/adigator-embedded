@@ -1,5 +1,5 @@
 classdef UEmbedMfileTest < matlab.unittest.TestCase
-    % UEmbedMfileTest  Unit tests for embedding/structure_to_embed_mfile.m
+    % UEmbedMfileTest  Unit tests for embedding/adigatorStructureToEmbedMfile.m
     %
     % CI plan: TS-U-05, verifies REQ-C-06 (round trip: emitted data function
     % returns a struct equal in values, classes, and sizes to the input).
@@ -39,7 +39,7 @@ classdef UEmbedMfileTest < matlab.unittest.TestCase
             S.meta.name = 'my''fun';                     % char with quote
             S.meta.list = {1, [1 2; 3 4], 'abc'};        % cell
 
-            fpath = structure_to_embed_mfile('data_roundtrip_ut', S, pwd);
+            fpath = adigatorStructureToEmbedMfile('data_roundtrip_ut', S, pwd);
             tc.assertTrue(isfile(fpath));
             rehash;
             S2 = data_roundtrip_ut();
@@ -50,7 +50,7 @@ classdef UEmbedMfileTest < matlab.unittest.TestCase
             % B2: the header fprintf used an unescaped '%' and a missing
             % newline, which could leave 'S = struct();' inside a comment.
             S.Gator1Data.Index1 = uint32(1);
-            fpath = structure_to_embed_mfile('data_header_ut', S, pwd);
+            fpath = adigatorStructureToEmbedMfile('data_header_ut', S, pwd);
             txt = readlines(fpath);
             tc.verifyTrue(startsWith(txt(1), "function S = data_header_ut"));
             tc.verifyEqual(strtrim(txt(2)), "%#codegen");
@@ -82,7 +82,7 @@ classdef UEmbedMfileTest < matlab.unittest.TestCase
             S.Gator1Data.Data2  = dat;          % identical Data* -> alias
             S.Nested.A = big;
             S.Nested.B = big;                   % duplicate in a NESTED, non-Gator struct
-            fpath = structure_to_embed_mfile('data_dedup_ut', S, pwd);
+            fpath = adigatorStructureToEmbedMfile('data_dedup_ut', S, pwd);
             txt = cellstr(strtrim(readlines(fpath)));   % cellstr -> regexp returns a cell
             has = @(s) any(strcmp(txt, s));
             % each shared copy is bound to a temp; duplicates reference the temp -
@@ -113,7 +113,7 @@ classdef UEmbedMfileTest < matlab.unittest.TestCase
             S.Gator1Data.Data1  = 5*ones(20,1);
             S.Gator1Data.Data2  = [1 2 4 8 16 32 5 6 7 9 10 11 12 13 14 15 16 17]; % non-uniform
             S.Gator1Data.Data3  = single(1:20); % integer-valued but single
-            fpath = structure_to_embed_mfile('data_range_ut', S, pwd);
+            fpath = adigatorStructureToEmbedMfile('data_range_ut', S, pwd);
             txt = readlines(fpath);
             tc.verifyTrue(any(contains(txt, "uint32(reshape(1:1:100")), ...
                 'ascending range not compressed');
@@ -135,7 +135,7 @@ classdef UEmbedMfileTest < matlab.unittest.TestCase
         function generatedFileHasNoErrors(tc)
             S.Gator1Data.Index1 = uint32([1 2 3]);
             S.Gator1Data.Data1 = eye(3);
-            fpath = structure_to_embed_mfile('data_lint_ut', S, pwd);
+            fpath = adigatorStructureToEmbedMfile('data_lint_ut', S, pwd);
             msgs = checkcode(char(fpath));
             if ~isempty(msgs)
                 texts = string({msgs.message});

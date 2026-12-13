@@ -7,7 +7,7 @@ classdef SRolledErtCodegenTest < AdigatorTestCase
     % "Structure field 'Index5' does not exist ... addition of new fields after a
     % structure has been read or used" - the static-data helper aliased a deduped
     % index to its sibling struct field (`S.x.Index5 = S.x.Index4`, a read-then-
-    % add). Fixed in structure_to_embed_mfile by routing the shared copy through a
+    % add). Fixed in adigatorStructureToEmbedMfile by routing the shared copy through a
     % local temp. UEmbedMfileTest pins the emitted FORM; this pins the thing that
     % actually broke: ERT acceptance end to end.
     %

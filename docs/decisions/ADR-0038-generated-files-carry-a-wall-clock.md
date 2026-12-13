@@ -11,7 +11,7 @@ promise unchanged. Arises from
 ## Context
 
 #21 removed the wall-clock line from the header written by
-`structure_to_embed_mfile`, so that regenerating a data function twice from
+`adigatorStructureToEmbedMfile`, so that regenerating a data function twice from
 identical inputs produced byte-identical output. The comment recording that is
 still in the file. Byte-reproducibility is worth having: it makes regeneration
 a no-op in a diff, so a reviewer can tell "this was regenerated" from "this

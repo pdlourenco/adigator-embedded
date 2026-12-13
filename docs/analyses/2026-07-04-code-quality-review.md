@@ -9,6 +9,8 @@ surface), followed by an independent hand-verification of every high-severity
 finding and most medium ones; every claim below is backed by quoted code that
 was re-read in place, not pattern-matched.
 
+> **Renamed since this snapshot** (2026-12-12, #272): `updatestruct` → `adigatorUpdateStruct`; `error_restore_path` → `adigatorErrorRestorePath`; `prune_adigator_mat` → `adigatorPruneMat`; `structure_to_embed_mfile` → `adigatorStructureToEmbedMfile`; `emit_data_helper_file:unsupported` → `adigator:embed:unsupportedDataType`. Names, quotes and `file:line` references below are as at this snapshot's anchor commit.
+
 Unlike the sibling reports in this folder, this file contains **no proprietary
 content** — everything is derived from the public repository (hence the
 `.gitignore` whitelist entry).

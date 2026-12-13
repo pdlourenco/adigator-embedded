@@ -100,7 +100,23 @@ classdef UPatchTest < matlab.unittest.TestCase
             writelines(lines, fpath);
             tc.verifyError(@() adigator_patch_derivative(fpath, ...
                 'gone_ADiGatorJac', {'gone_ADiGatorJac'}, 0, {}), ...
-                'adigator_patch_derivative:globalNotFound');
+                'adigator:embed:globalNotFound');
+        end
+
+        function missingFunctionHeaderErrorsWithId(tc)
+            % A subfunction name with no definition line in the file must
+            % raise adigator:embed:headerNotFound (#272 moved it from
+            % adigator_patch_derivative:headerNotFound) rather than patch the
+            % wrong line.
+            lines = [ ...
+                "function y = hdr_ADiGatorJac(x)"
+                "y.f = x;"
+                "end"];
+            fpath = fullfile(pwd, 'hdr_ADiGatorJac.m');
+            writelines(lines, fpath);
+            tc.verifyError(@() adigator_patch_derivative(fpath, ...
+                'hdr_ADiGatorJac', {'notDefinedHere'}, 0, {}), ...
+                'adigator:embed:headerNotFound');
         end
 
         function matPathOverride(tc)

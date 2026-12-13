@@ -17,7 +17,7 @@ classdef IOutputModesTest < matlab.unittest.TestCase
             tc.applyFixture(PathFixture(fullfile(root,'lib')));
             tc.applyFixture(PathFixture(fullfile(root,'lib','cadaUtils')));
             tc.applyFixture(PathFixture(fullfile(root,'util')));
-            tc.applyFixture(PathFixture(fullfile(root,'embedding')));  % adigatorGenHesFile -> updatestruct (#84 hessianNonzerosMode)
+            tc.applyFixture(PathFixture(fullfile(root,'embedding')));  % adigatorGenHesFile -> adigatorUpdateStruct (#84 hessianNonzerosMode)
         end
     end
 
@@ -188,7 +188,7 @@ classdef IOutputModesTest < matlab.unittest.TestCase
                 'the companion gradient must be UNAFFECTED by der_output (decision b)');
             % the removed pre-release spellings error with an actionable message
             tc.verifyError(@() adigatorOptions('jac_output','csc'), ...
-                'adigator:jacOutputRemoved');
+                'adigator:derOutput:jacOutputRemoved');
             tc.verifyError(@() adigatorOptions('der_output','nonzeros'), ...
                 'adigator:derOutput:nonzerosRemoved');
         end
@@ -300,7 +300,7 @@ classdef IOutputModesTest < matlab.unittest.TestCase
 
         function optionGuards(tc)
             tc.verifyError(@() adigatorOptions('der_output','junk'), ...
-                'adigator:derOutput');
+                'adigator:derOutput:invalid');
             tc.verifyError(@() adigatorGenJtVFile(42,{}), ...
                 'adigator:jtv:inputs');
         end

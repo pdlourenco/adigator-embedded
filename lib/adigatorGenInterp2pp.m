@@ -403,24 +403,24 @@ function [x,y,sizey,endslopes] = chckxy(x,y)
 
 % make sure X is a vector:
 if length(find(size(x)>1))>1 
-  error('MATLAB:chckxy:XNotVector','X must be a vector.') 
+  error('adigator:interp2pp:XNotVector','X must be a vector.') 
 end
 
 % ensure X is real
 if any(~isreal(x)) 
-  error('MATLAB:chckxy:XComplex','The X vector should have real elements.') 
+  error('adigator:interp2pp:XComplex','The X vector should have real elements.') 
 end
 
 % deal with NaN's among the sites:
 nanx = find(isnan(x));
 if ~isempty(nanx)
    x(nanx) = [];
-   warning('MATLAB:chckxy:nan','All data points with NaN as their site will be ignored.')
+   warning('adigator:interp2pp:nan','All data points with NaN as their site will be ignored.')
 end
 
 n=length(x);
 if n<2 
-  error('MATLAB:chckxy:NotEnoughPts','There should be at least two data points.') 
+  error('adigator:interp2pp:NotEnoughPts','There should be at least two data points.') 
 end
 
 % re-sort, if needed, to ensure strictly increasing site sequence:
@@ -429,7 +429,7 @@ dx = diff(x);
 
 if any(dx<0), [x,ind] = sort(x); dx = diff(x); else ind=1:n; end
 
-if ~all(dx), error('MATLAB:chckxy:RepeatedSites','The data sites should be distinct.'), end
+if ~all(dx), error('adigator:interp2pp:RepeatedSites','The data sites should be distinct.'), end
 
 % if Y is ND, reshape it to a matrix by combining all dimensions but the last:
 sizey = size(y);
@@ -461,13 +461,13 @@ if yn==nstart
 elseif nargout==4&&yn==nstart+2
    endslopes = y(:,[1 n+2]); y(:,[1 n+2])=[];
    if any(isnan(endslopes))
-      error('MATLAB:chckxy:EndslopeNaN','The endslopes cannot be NaN.')
+      error('adigator:interp2pp:EndslopeNaN','The endslopes cannot be NaN.')
    end
    if any(isinf(endslopes))
-       error('MATLAB:chckxy:EndslopeInf','The endslopes cannot be Inf.')
+       error('adigator:interp2pp:EndslopeInf','The endslopes cannot be Inf.')
    end
 else
-   error('MATLAB:chckxy:NumSitesMismatchValues',...
+   error('adigator:interp2pp:NumSitesMismatchValues',...
         ['The number of sites, ' int2str(nstart), ...
         ', is incompatible with the number of values, ' int2str(yn) '.'])
 end
@@ -481,10 +481,10 @@ y=y(:,ind);
 nany = find(sum(isnan(y),1));
 if ~isempty(nany)
    y(:,nany) = []; x(nany) = [];
-   warning('MATLAB:chckxy:IgnoreNaN','All data points with NaN in their value will be ignored.')
+   warning('adigator:interp2pp:IgnoreNaN','All data points with NaN in their value will be ignored.')
    n = length(x);
    if n<2 
-     error('MATLAB:chckxy:NotEnoughPts', 'There should be at least two data points.') 
+     error('adigator:interp2pp:NotEnoughPts', 'There should be at least two data points.') 
    end
 end
 

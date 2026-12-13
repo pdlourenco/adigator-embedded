@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted — 2026-07-03 (issues #101/#108, docs/ANALYSIS.md B20). Records a
+Accepted — 2026-07-03 (issues #101/#108, docs/ANALYSIS.md B20). **Amended
+2026-12-12** (#272): the identifier is now `adigator:core:symbolicIndex` — see
+the Amendment below. Records a
 **limitation policy** (not a contract change): data-dependent indexing stays
 unsupported; the fix is the *error quality*. Implementation lands with this ADR
 (`lib/cadaUtils/cadaErrorSymbolicIndex.m`; `@cada/subsref.m`, `@cada/subsasgn.m`);
@@ -83,3 +85,12 @@ Document the limitation and the idioms in the user guide (Limitations) and
   opt-in transform.
 - **Leave the cryptic message.** Rejected — it satisfies principle 1 but wastes
   the user's time; the fix here is purely error *quality*, cheap and high-value.
+
+## Amendment — 2026-12-12
+
+The identifier is now **`adigator:core:symbolicIndex`** (was
+`adigator:symbolicIndex`; #272), so it follows the toolbox-wide
+`adigator:<area>:<id>` rule in `docs/CONTRIBUTING.md` §"Warnings are
+actionable". The decision is unchanged: the error stays the catchable,
+actionable answer to data-dependent indexing. The Decision and Consequences
+above keep the identifier as it was when this ADR was accepted.

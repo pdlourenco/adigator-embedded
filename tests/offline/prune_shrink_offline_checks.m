@@ -1,7 +1,7 @@
 function result = prune_shrink_offline_checks()
 %PRUNE_SHRINK_OFFLINE_CHECKS  License-free core for the slice-before-prune data
 % half (issue #21, ADR-0010). Exercises the REAL embedding/adigatorReferencedIndex
-% and embedding/prune_adigator_mat (both char/cellstr + regexp, so they run in
+% and embedding/adigatorPruneMat (both char/cellstr + regexp, so they run in
 % base MATLAB and GNU Octave alike) on hand-written generated-derivative
 % snippets and on the committed slim1 fixture. Errors on any mismatch, so it
 % fails a bare Octave run and the matlab.unittest wrapper (IPruneShrinkTest)
@@ -99,11 +99,11 @@ rch = adigatorReferencedIndex({ ...
     'end' }, {'chain'});
 n = check(n, ismem('Gator1Data.Index3', rch.chain.index), 'chained parent.table.index recorded (no under-keep)');
 
-%% ---- prune_adigator_mat with the referenced map -----------------------
+%% ---- adigatorPruneMat with the referenced map -----------------------
 % dead index drops, live index kept, still down-cast
 s = struct(); s.myfun.Gator1Data.Index1 = [1 2 3]; s.myfun.Gator1Data.Index2 = [4 5];
 mref = struct(); mref.myfun.index = {'Gator1Data.Index1'}; mref.myfun.table = {'Gator1Data'};
-out = prune_adigator_mat(s, {'myfun'}, mref);
+out = adigatorPruneMat(s, {'myfun'}, mref);
 n = check(n, isfield(out.myfun.Gator1Data,'Index1'), 'prune keeps referenced Index1');
 n = check(n, ~isfield(out.myfun.Gator1Data,'Index2'), 'prune drops unreferenced Index2');
 n = check(n, isa(out.myfun.Gator1Data.Index1,'uint32'), 'prune still down-casts');
@@ -111,27 +111,27 @@ n = check(n, isa(out.myfun.Gator1Data.Index1,'uint32'), 'prune still down-casts'
 % unshrunk fallback: referenced table, no referenced index -> keep unshrunk
 s = struct(); s.myfun.Gator1Data.Index1 = [1 2];
 mref = struct(); mref.myfun.index = {}; mref.myfun.table = {'Gator1Data'};
-out = prune_adigator_mat(s, {'myfun'}, mref);
+out = adigatorPruneMat(s, {'myfun'}, mref);
 n = check(n, isfield(out.myfun,'Gator1Data'), 'fallback keeps referenced table');
 n = check(n, isfield(out.myfun.Gator1Data,'Index1'), 'fallback is unshrunk (no zero-field struct)');
 
 % wholly-unreferenced table dropped
 s = struct(); s.myfun.Gator1Data.Index1 = [1 2];
 mref = struct(); mref.myfun.index = {}; mref.myfun.table = {};
-out = prune_adigator_mat(s, {'myfun'}, mref);
+out = adigatorPruneMat(s, {'myfun'}, mref);
 n = check(n, ~isfield(out.myfun,'Gator1Data'), 'unreferenced table dropped');
 
 % Data* untouched by the map
 s = struct(); s.myfun.Gator1Data.Index1 = [1 2]; s.myfun.Gator1Data.Data1 = [2 0;0 2];
 mref = struct(); mref.myfun.index = {}; mref.myfun.table = {'Gator1Data'};
-out = prune_adigator_mat(s, {'myfun'}, mref);
+out = adigatorPruneMat(s, {'myfun'}, mref);
 n = check(n, isfield(out.myfun.Gator1Data,'Data1'), 'Data1 kept (non-empty rule)');
 n = check(n, isa(out.myfun.Gator1Data.Data1,'double'), 'Data1 stays double');
 
 % absent function / empty map == 2-arg keep-all
 s = struct(); s.myfun.Gator1Data.Index1 = [1 2]; s.myfun.Gator1Data.Index2 = [3 4];
-out3 = prune_adigator_mat(s, {'myfun'}, struct());
-out2 = prune_adigator_mat(s, {'myfun'});
+out3 = adigatorPruneMat(s, {'myfun'}, struct());
+out2 = adigatorPruneMat(s, {'myfun'});
 n = check(n, isequal(out3,out2), 'empty map == 2-arg behaviour');
 n = check(n, isfield(out3.myfun.Gator1Data,'Index2'), 'empty map keeps all Index*');
 
@@ -149,7 +149,7 @@ S = struct();
 for i = 1:7, S.gapfun_ADiGatorGrd.Gator1Data.(sprintf('Index%d',i)) = [1 2]; end
 for i = 1:2, S.ADiGator_conefun.Gator1Data.(sprintf('Index%d',i)) = [1 4]; end
 S.ADiGator_setfun.Gator1Data.Index1 = zeros(0,0,'uint32');
-P = prune_adigator_mat(S, funcs, fref);
+P = adigatorPruneMat(S, funcs, fref);
 n = check(n, ~isfield(P.gapfun_ADiGatorGrd.Gator1Data,'Index7'), 'fixture prune: Index7 dropped');
 n = check(n, numel(fieldnames(P.gapfun_ADiGatorGrd.Gator1Data)) == 6, 'fixture prune: gapfun keeps 6 indices');
 n = check(n, isfield(P.ADiGator_setfun,'Gator1Data'), 'fixture prune: setfun table kept (fallback)');

@@ -186,7 +186,7 @@ addpath(CallingDir);
 UserFun = str2func(UserFunName);
 % Output Check
 if nargout(UserFun) ~= 1
-  error_restore_path(original_path,'User function must contain single output');
+  adigatorErrorRestorePath(original_path,'User function must contain single output');
 end
 
 
@@ -199,7 +199,7 @@ if exist(ADiGator_GeneratedFiles.Jac,'file')
     delete(ADiGator_GeneratedFiles.Jac);
     rehash
   else
-    error_restore_path(original_path,['The file ',ADiGator_GeneratedFiles.Jac,' already exists, ',...
+    adigatorErrorRestorePath(original_path,['The file ',ADiGator_GeneratedFiles.Jac,' already exists, ',...
       'quitting transformation. To set manual overwrite of file use ',...
       '''''adigatorOptions(''OVERWRITE'',1);''''. Alternatively, delete the ',...
       'existing file and any associated .mat file.']);

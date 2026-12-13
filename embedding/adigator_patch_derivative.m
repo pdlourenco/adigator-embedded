@@ -73,7 +73,7 @@ for fun = 1:length(subfun_list)
     % insertion below.
     fidx = find_function_header(txt,subfun_list{fun});
     if isempty(fidx)
-        error('adigator_patch_derivative:headerNotFound',...
+        error('adigator:embed:headerNotFound',...
             'function header for ''%s'' not found in %s',subfun_list{fun},deriv_filepath);
     end
     fidx = fidx(1);
@@ -105,7 +105,7 @@ for fun = 1:length(subfun_list)
     % generator emits the global unconditionally, so a miss means a corrupted or
     % hand-edited source; fail loudly.
     if isempty(gidx)
-        error('adigator_patch_derivative:globalNotFound',...
+        error('adigator:embed:globalNotFound',...
             'global declaration ''%s'' not found for subfunction ''%s'' in %s',...
             globalName,subfun_list{fun},deriv_filepath);
     end

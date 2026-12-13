@@ -59,14 +59,14 @@ function info = adigatorGenDerFile_embedded(DerType,UserFunName,UserFunInputs,va
 %   mode after the other harmlessly overwrites them.
 %
 %	Dependencies:
-%		adigatorGenJacFile, adigatorGenHesFile, structure_to_embed_mfile, adigator_patch_derivative, prune_adigator_mat
+%		adigatorGenJacFile, adigatorGenHesFile, adigatorStructureToEmbedMfile, adigator_patch_derivative, adigatorPruneMat
 %
 %   Copyright Pedro Lourenço and GMV.
 %   Distributed under the GNU General Public License v3.0
 %   2025-10  PEDRO LOURENÇO (PADL) - palourenco@gmv.com
 %
 %   Changelog:
-%       2026-06    Extract the .mat pruner to prune_adigator_mat for
+%       2026-06    Extract the .mat pruner to adigatorPruneMat for
 %                  testability (fixes B5) with integer down-casting
 %                  restricted to Index* fields (B1) (PR #3).
 %                  Print an explicit notice that a pruned .mat no longer
@@ -233,7 +233,7 @@ for derf = 1:N_derivs
             referenced = struct();
         end
     end
-    tmp_adigator_struct = prune_adigator_mat(tmp_adigator_struct,AdigatorGeneratedFiles(derf).func,referenced); % remove unnecessary fields
+    tmp_adigator_struct = adigatorPruneMat(tmp_adigator_struct,AdigatorGeneratedFiles(derf).func,referenced); % remove unnecessary fields
     save(AdigatorGeneratedFiles(derf).mat,'-struct','tmp_adigator_struct'); % replace existing mat file with the relevant fields only
     fprintf('done.\n');
     % v2.0 (B6): pruning strips the re-differentiation metadata that
@@ -255,7 +255,7 @@ for derf = 1:N_derivs
         fprintf('\t\t Generating data function(s) as requested in inline mode...');
         for funidx=1:numel(AdigatorGeneratedFiles(derf).func)
             AdigatorGeneratedFiles(derf).data{funidx} = ['data_',AdigatorGeneratedFiles(derf).func{funidx}];
-            AdigatorGeneratedFiles(derf).datapath{funidx} = structure_to_embed_mfile(AdigatorGeneratedFiles(derf).data{funidx},...
+            AdigatorGeneratedFiles(derf).datapath{funidx} = adigatorStructureToEmbedMfile(AdigatorGeneratedFiles(derf).data{funidx},...
                                                             tmp_adigator_struct.(AdigatorGeneratedFiles(derf).func{funidx}),AdigatorGeneratedFiles(derf).path);
         end
         fprintf('done.\n');
@@ -340,6 +340,6 @@ end
 
 end
 
-% prune_adigator_mat was extracted to embedding/prune_adigator_mat.m so it
+% adigatorPruneMat was extracted to embedding/adigatorPruneMat.m so it
 % can be unit-tested (see tests/unit/UPruneMatTest.m).
 

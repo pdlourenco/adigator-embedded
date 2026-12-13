@@ -12,7 +12,7 @@ the driver PR (see Consequences).
 The R7b field-slice (`util/adigatorFieldSlice.m`) removes statements of a
 generated `_ADiGator*` derivative file that feed only output-struct fields the
 wrapper never reads (e.g. `..._location`/`..._size` in embed modes), so the
-constant index tables they reference drop in `prune_adigator_mat`. Removing
+constant index tables they reference drop in `adigatorPruneMat`. Removing
 statements from a generated derivative file is exactly the class of change where
 "a wrong derivative is worse than an error" (`REVIEW_CONTEXT.md` principle 1), so
 each slimming must be gated by a generation-time correctness check before the

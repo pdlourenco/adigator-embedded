@@ -4,7 +4,7 @@ classdef IPruneShrinkTest < matlab.unittest.TestCase
     %
     % Thin wrapper around the license-free core tests/offline/
     % prune_shrink_offline_checks.m, which exercises the REAL
-    % embedding/adigatorReferencedIndex and embedding/prune_adigator_mat (both
+    % embedding/adigatorReferencedIndex and embedding/adigatorPruneMat (both
     % char/cellstr + regexp, so they run in base MATLAB and GNU Octave alike) on
     % hand-written generated-derivative snippets AND on the committed slim1
     % fixture: it confirms the scanner maps the referenced Gator<d>Data.Index<n>
