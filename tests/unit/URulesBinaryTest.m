@@ -22,7 +22,7 @@ classdef URulesBinaryTest < matlab.unittest.TestCase
             tc.applyFixture(PathFixture(fullfile(root,'lib')));
             tc.applyFixture(PathFixture(fullfile(root,'lib','cadaUtils')));
             tc.applyFixture(PathFixture(fullfile(root,'util')));
-            tc.applyFixture(PathFixture(fullfile(root,'embedding')));  % adigatorGenHesFile -> updatestruct
+            tc.applyFixture(PathFixture(fullfile(root,'embedding')));  % adigatorGenHesFile -> adigatorUpdateStruct
             tc.applyFixture(PathFixture(fullfile(root,'tests','helpers')));
         end
     end

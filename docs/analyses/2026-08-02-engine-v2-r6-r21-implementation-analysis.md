@@ -10,6 +10,8 @@ grounded in source is cited; every claim that needs a running MATLAB is
 labelled **[H]** (hypothesis) and collected as numbered experiments (§7) for
 a MATLAB-equipped session to run before any of this is committed to.
 
+> **Renamed since this snapshot** (2026-12-12, #272): `structure_to_embed_mfile` → `adigatorStructureToEmbedMfile`. Names, quotes and `file:line` references below are as at this snapshot's anchor commit.
+
 > **Update 2026-08-02 — all six experiments have now been run** by the authoring
 > session (MATLAB R2024a, MATLAB Coder + Embedded Coder licensed, MinGW, ADR-0027
 > toolchain, strict no-heap `adigatorCoderConfig`). Measured results are folded in

@@ -245,7 +245,7 @@ TestEvalStr = [UserFunName,'(',TestEvalStr(1:end-1),');'];
 try
   eval(TestEvalStr);
 catch UserFunErr
-  warning('ADiGator:initialevalfail',...
+  warning('adigator:core:initialEvalFail',...
     'Error in initial test evaluation of user file on given input info');
   rethrow(UserFunErr)
 end

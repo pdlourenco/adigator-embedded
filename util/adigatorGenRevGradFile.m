@@ -208,7 +208,7 @@ end
 % data). Emit NO data dependency in that case - drop the global/load/Gator1Data
 % boilerplate and the ADiGator_LoadData subfunction, and write no .mat - so the
 % file is a self-contained, zero-ROM function (and embeds cleanly: there is no
-% empty Gator1Data table for prune_adigator_mat to drop, which would otherwise
+% empty Gator1Data table for adigatorPruneMat to drop, which would otherwise
 % break the dangling reference).
 hasData = ~isempty(fieldnames(RevGator));
 if ~hasData

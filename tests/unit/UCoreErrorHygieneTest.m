@@ -71,6 +71,25 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             verifySessionClean(tc, g0, p0, f0, 'after a failed transformation');
         end
 
+        function initialEvalFailureWarnsUnderAdigatorId(tc)
+            % #271/#272: the warning adigator raises when its initial test
+            % evaluation of the user function fails is in the fork's
+            % adigator:<area>:<id> namespace (it was ADiGator:initialevalfail).
+            % Users switch it off by id, so the id is pinned here; nothing
+            % else references it, and a typo would otherwise go unseen.
+            % The warning is promoted to an error for this call, so the id is
+            % read off the error adigator rethrows rather than off lastwarn,
+            % which a warning in the error-path cleanup could overwrite.
+            fname = 'adigator_hyg_initeval';
+            writeUserFunction(fname, 'y = sum(x) + thisVariableDoesNotExist;');
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            s = warning('error', 'adigator:core:initialEvalFail');
+            tc.addTeardown(@warning, s);
+            tc.verifyError(@() adigatorGenJacFile(fname, {ax}, ...
+                struct('overwrite',1,'echo',0), 'Grd'), ...
+                'adigator:core:initialEvalFail');
+        end
+
         function generationSucceedsAfterAFailedGeneration(tc)
             % RE-ENTRY: a failed generation must not break the NEXT one in the
             % same session. erroringTransformLeavesSessionClean asserts the
@@ -127,7 +146,7 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             % actually about. Every failure injected elsewhere in this repo --
             % this class's undefined-variable fixture and all three
             % `mcGenNegative` variants -- dies in adigator's INITIAL TEST
-            % EVALUATION of the user function (`adigator.m:242`), which happens
+            % EVALUATION of the user function (`adigator.m:246`), which happens
             % before `Tfid` (`:556`) and `Dfid` (`:748`) are ever opened.
             % Measured, not assumed: that fixture's stack is
             % `badfx:2 -> adigator:242`. So none of them leaves adigator's own
@@ -220,9 +239,9 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
         end
 
         function errorRestorePathEmitsLiteralMessageWithId(tc)
-            % M5 (#121): error_restore_path called `error(msg)`, which raised
+            % M5 (#121): adigatorErrorRestorePath called `error(msg)`, which raised
             % with an EMPTY identifier. The fix raises under the fork's adigator:*
-            % id via error('adigator:generationError','%s',msg). The id and the
+            % id via error('adigator:core:generationError','%s',msg). The id and the
             % path-restore are the load-bearing assertions here; the '%s' keeps a
             % composed message with '\' or '%' literal (defensive - single-arg
             % error is already literal in current MATLAB, but it guards Octave /
@@ -239,12 +258,12 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             badmsg = 'The file C:\proj\run_100%done.m already exists';  % '\' and '%'
             caught = false;
             try
-                error_restore_path(p0, badmsg);   % restore to p0, then error
+                adigatorErrorRestorePath(p0, badmsg);   % restore to p0, then error
             catch ME
                 caught = true;
             end
-            tc.verifyTrue(caught, 'error_restore_path must raise an error (M5)');
-            tc.verifyEqual(ME.identifier, 'adigator:generationError', ...
+            tc.verifyTrue(caught, 'adigatorErrorRestorePath must raise an error (M5)');
+            tc.verifyEqual(ME.identifier, 'adigator:core:generationError', ...
                 'the error must carry the adigator:* id (M5)');
             tc.verifyEqual(ME.message, badmsg, ...
                 'the message must be raised verbatim, not printf-interpreted (M5)');

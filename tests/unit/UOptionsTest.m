@@ -30,9 +30,9 @@ classdef UOptionsTest < matlab.unittest.TestCase
         end
 
         function normalizeRejectsJunk(tc)
-            tc.verifyError(@() adigatorNormalizeEmbedMode('x'), 'adigator:embedMode');
-            tc.verifyError(@() adigatorNormalizeEmbedMode(42), 'adigator:embedMode');
-            tc.verifyError(@() adigatorNormalizeEmbedMode(''), 'adigator:embedMode');
+            tc.verifyError(@() adigatorNormalizeEmbedMode('x'), 'adigator:embed:invalidMode');
+            tc.verifyError(@() adigatorNormalizeEmbedMode(42), 'adigator:embed:invalidMode');
+            tc.verifyError(@() adigatorNormalizeEmbedMode(''), 'adigator:embed:invalidMode');
             % ADR-0012: the [] sentinel (unset) resolves to classic
             tc.verifyEqual(adigatorNormalizeEmbedMode([]), 'c');
         end

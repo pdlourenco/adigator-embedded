@@ -13,7 +13,8 @@ Adopted from the [disciplined-project-seed](https://github.com/pdlourenco/discip
 at v0.4.1; see [`DISCIPLINE_ADOPTION.md`](../../DISCIPLINE_ADOPTION.md). The
 rules below describe what this folder already did — writing them down is what
 stops the next analysis drifting from it, since the `.gitignore` whitelist was
-previously the only enforced convention here.
+previously the only enforced convention here. The one later addition is rule
+3's rename exception, which this folder had no practice for.
 
 ## The four rules
 
@@ -27,6 +28,12 @@ previously the only enforced convention here.
    the analysis's PR is open; after merge, supersede by writing a new dated
    analysis. Each document should say so up front and point at where live status
    is tracked.
+
+   *Exception — renames.* When a later PR renames a file, function or
+   identifier that a merged snapshot cites, that PR adds one dated note
+   directly under the snapshot's header, mapping each old name the snapshot
+   cites to its new one. The note changes no finding, quote or citation: those
+   stay true at the snapshot's anchor commit.
 4. **Not a contract.** Nothing in an analysis binds implementations. Binding
    text lives in `DESIGN.md` §Contracts and
    `adigatorDerivativeConventions.m`; decisions live in ADRs. An analysis can

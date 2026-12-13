@@ -4,15 +4,15 @@ function ref = adigatorReferencedIndex(lines, funcNames)
 % The data half of slice-before-prune (issue #21 / ROADMAP R7b): once the
 % derivative code has been slimmed, scan it to learn which per-function
 % Gator<d>Data.Index<n> constants the surviving code still references, so
-% prune_adigator_mat can drop the now-dead index tables from the embedded data
-% (see adigatorGenDerFile_embedded, prune_adigator_mat).
+% adigatorPruneMat can drop the now-dead index tables from the embedded data
+% (see adigatorGenDerFile_embedded, adigatorPruneMat).
 %
 %   Input:
 %       lines      string array or cellstr - the lines of the generated
 %                  derivative file (genfile.m), AFTER slimming.
 %       funcNames  cellstr/string - the generated function names
 %                  (genfile.func), i.e. the top-level fields of the static-data
-%                  struct that prune_adigator_mat walks.
+%                  struct that adigatorPruneMat walks.
 %
 %   Output:
 %       ref        struct keyed by function name. ref.(fn) is present ONLY for
@@ -23,7 +23,7 @@ function ref = adigatorReferencedIndex(lines, funcNames)
 %                      .table  cellstr of "Gator<d>Data" table names the
 %                              function references (bare or via any subfield).
 %                  A function name ABSENT from ref means "unknown / not
-%                  confidently parsed" and prune_adigator_mat then keeps ALL of
+%                  confidently parsed" and adigatorPruneMat then keeps ALL of
 %                  that function's Index* (the unchanged default).
 %
 % Conservative by construction. Index access in ADiGator-generated code is
@@ -44,7 +44,7 @@ function ref = adigatorReferencedIndex(lines, funcNames)
 %   Changelog:
 %       2026-06    Created for the slice-before-prune data half (issue #21).
 %
-% see also prune_adigator_mat, adigatorSlimEmbeddedDeriv, adigatorGenDerFile_embedded
+% see also adigatorPruneMat, adigatorSlimEmbeddedDeriv, adigatorGenDerFile_embedded
 
 ref   = struct();
 lines = cellstr(lines(:));

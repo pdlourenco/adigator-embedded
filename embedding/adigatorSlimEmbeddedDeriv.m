@@ -115,7 +115,7 @@ function gd = loadGatorData(genfile)
 % Load the per-function constant tables (Gator*Data, with the Index* arrays the
 % peephole resolves) for the main derivative function from the still-unpruned
 % .mat. Returns [] on any problem so the peephole is simply skipped. The data
-% layout (struct.<func>.Gator<D>Data.Index<N>) matches prune_adigator_mat.
+% layout (struct.<func>.Gator<D>Data.Index<N>) matches adigatorPruneMat.
 gd = [];
 try
   s = load(genfile.mat);

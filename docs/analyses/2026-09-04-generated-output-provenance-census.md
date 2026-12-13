@@ -6,6 +6,8 @@ Per the [`README`](README.md) rules: immutable once merged; live tracking is
 [#239](https://github.com/pdlourenco/adigator-embedded/issues/239); `file:line`
 references are relative to `a4e24bc` and are expected to drift.
 
+> **Renamed since this snapshot** (2026-12-12, #272): `structure_to_embed_mfile` → `adigatorStructureToEmbedMfile`. Names, quotes and `file:line` references below are as at this snapshot's anchor commit.
+
 **What this answers, and what it does not.** #239 asks what licence a generated
 derivative carries and names one sub-question as engineering work:
 *does any ADiGator-originating text land verbatim in generated output?* This

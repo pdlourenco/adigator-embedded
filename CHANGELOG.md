@@ -97,6 +97,35 @@ matter only if you have been tracking `master`.
 
 ### Changed
 
+- **Warning and error identifiers that sat outside this toolbox's namespace,
+  or inside it without an area, now take the form `adigator:<area>:<id>`.**
+  If you switch one of these off with `warning('off', id)` or catch it by
+  identifier, use the new one:
+
+  | Old identifier | New identifier |
+  |---|---|
+  | `ADiGator:initialevalfail` (warning: the user function failed its first test evaluation) | `adigator:core:initialEvalFail` |
+  | `updatestruct:typeCoercion` (warning) | `adigator:embed:typeCoercion` |
+  | `structure_to_embed_mfile:io` | `adigator:embed:io` |
+  | `structure_to_embed_mfile:tempNameClash` | `adigator:embed:tempNameClash` |
+  | `emit_data_helper_file:unsupported` | `adigator:embed:unsupportedDataType` |
+  | `adigator_patch_derivative:headerNotFound` | `adigator:embed:headerNotFound` |
+  | `adigator_patch_derivative:globalNotFound` | `adigator:embed:globalNotFound` |
+  | `MATLAB:chckxy:<id>`, raised by `adigatorGenInterp2pp` | `adigator:interp2pp:<id>`, same suffix |
+  | `adigator:symbolicIndex` (data-dependent indexing is not supported) | `adigator:core:symbolicIndex` |
+  | `adigator:generationError` (a generator stopped, e.g. its output file exists) | `adigator:core:generationError` |
+  | `adigator:derOutput` (invalid `der_output`) | `adigator:derOutput:invalid` |
+  | `adigator:jacOutputRemoved` (the removed `jac_output` option) | `adigator:derOutput:jacOutputRemoved` |
+  | `adigator:derLevels` (invalid `der_levels`) | `adigator:derLevels:type` for a value that is not a vector of nonnegative integers, `adigator:derLevels:range` for a level above 2 — the ids the generators already raise for the same input |
+  | `adigator:embedMode` (invalid `embed_mode`) | `adigator:embed:invalidMode` |
+
+  The `adigatorGenInterp2pp` input checks are a copy of MATLAB's spline data
+  checker and raised under MathWorks' `MATLAB:` namespace. They now raise under
+  this toolbox's own, so a `MATLAB:chckxy:*` setting no longer reaches them.
+  The nine suffixes are `XNotVector`, `XComplex`, `nan`, `NotEnoughPts`,
+  `RepeatedSites`, `EndslopeNaN`, `EndslopeInf`, `NumSitesMismatchValues` and
+  `IgnoreNaN`.
+
 - **Generated files carry a proper header, and say how to reproduce
   themselves.** Every generated file now opens with a `GENERATED FILE - do not
   edit` line, the tool version, an ISO 8601 timestamp, a **generation id**, and
@@ -183,6 +212,29 @@ matter only if you have been tracking `master`.
   derivative file that does not parse. Both now match finite differences; at a
   zero divisor, `mod`'s divisor contribution is zero, as it already was for a
   vector divisor.
+
+- **Hessian generation no longer breaks when another toolbox defines
+  `updatestruct`.** Four internal helpers had generic names
+  (`updatestruct`, `error_restore_path`, `prune_adigator_mat`,
+  `structure_to_embed_mfile`), so a same-named function from another toolbox
+  on the path could take their place: `adigatorGenHesFile` then called the
+  other toolbox's `updatestruct` and failed with that toolbox's error. They are
+  now `adigatorUpdateStruct`, `adigatorErrorRestorePath`, `adigatorPruneMat`
+  and `adigatorStructureToEmbedMfile`, so every function this toolbox puts on
+  the path is named `adigator*` or `cada*` (apart from `startupadigator` and
+  `Contents`), and a test keeps it that way. None of the four was documented
+  for direct use. If you called one anyway, use the new name; their warning and
+  error identifiers changed too (see `Changed`). The rename also works the
+  other way: these helpers no longer shadow another toolbox's functions of the
+  same name.
+  Embedded data functions now name `adigatorStructureToEmbedMfile` in their
+  header comment.
+
+- **Merging a `NaN` into a double field no longer warns that its value
+  changed.** `adigatorUpdateStruct` warned whenever the cast to the default's
+  class changed a value, and judged that with a comparison under which `NaN`
+  never equals itself. A cast that really loses the value still warns: `NaN`
+  into an integer field becomes 0, and `1.5` becomes 2.
 
 - **Generated files and error messages no longer send you to the wrong
   project.** Every generated file carried `Contact: mweinstein@ufl.edu` and

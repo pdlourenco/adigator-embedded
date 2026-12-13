@@ -1,5 +1,5 @@
-function structout = prune_adigator_mat(structin,funnames,referenced)
-%PRUNE_ADIGATOR_MAT     Prune an ADiGator-generated data struct for embedding
+function structout = adigatorPruneMat(structin,funnames,referenced)
+%ADIGATORPRUNEMAT     Prune an ADiGator-generated data struct for embedding
 %
 % Keep only <funcName>.Gator*Data.{Index*, non-empty} fields per derivative
 % function. Down-cast Index* fields (always integer index arrays, see
@@ -109,7 +109,7 @@ for jj = 1:numel(funnames) % go through each of the functions
                     % M7: uint32()/int32() silently SATURATE out-of-range values,
                     % which would corrupt the embedded index tables. ANALYSIS
                     % §1.5 adopted 2^32 as an index-range assumption but the code
-                    % never checked it (cf. structure_to_embed_mfile guarding its
+                    % never checked it (cf. adigatorStructureToEmbedMfile guarding its
                     % own compression with < 2^53). Fail loudly instead so a
                     % genuinely oversized problem is reported, not miscompiled.
                     % The empty case still down-casts (empty -> the uint32 branch,
@@ -119,7 +119,7 @@ for jj = 1:numel(funnames) % go through each of the functions
                         % Nonnegative (vacuously true for empty) -> uint32
                         if ~isempty(A) && max(A(:)) > double(intmax('uint32'))
                             error('adigator:embed:indexRange', ...
-                                ['prune_adigator_mat: Index field ''%s'' has an entry (%g) ', ...
+                                ['adigatorPruneMat: Index field ''%s'' has an entry (%g) ', ...
                                  'above the uint32 range (2^32-1); the embedded down-cast ', ...
                                  'would silently saturate. This exceeds the ANALYSIS ', ...
                                  '1.5 index-size assumption.'], idxName, max(A(:)));
@@ -129,7 +129,7 @@ for jj = 1:numel(funnames) % go through each of the functions
                         % has negatives (so non-empty) -> int32
                         if min(A(:)) < double(intmin('int32')) || max(A(:)) > double(intmax('int32'))
                             error('adigator:embed:indexRange', ...
-                                ['prune_adigator_mat: Index field ''%s'' has an entry outside ', ...
+                                ['adigatorPruneMat: Index field ''%s'' has an entry outside ', ...
                                  'the int32 range; the embedded down-cast would silently saturate.'], ...
                                 idxName);
                         end

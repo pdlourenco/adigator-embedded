@@ -10,10 +10,10 @@ code-slice soundness) and [ADR-0009](ADR-0009-interprocedural-field-slice-workli
 ## Context
 
 The R7b field-slice removes generated statements that feed only unread output
-fields; ROADMAP R7b specifies it "runs before `prune_adigator_mat` so the
+fields; ROADMAP R7b specifies it "runs before `adigatorPruneMat` so the
 now-unreferenced `Gator*Data.Index*` constants drop from the `.mat`/inline
 data." ADR-0006/0009 establish that the *code* slice is numerically sound. But
-`prune_adigator_mat` historically kept **all** `Index*` unconditionally
+`adigatorPruneMat` historically kept **all** `Index*` unconditionally
 (`startsWith(fG,"Index")` force-keep), so the slice removed a table's *readers*
 yet the table survived in the embedded data — e.g. `gapfun`'s `Index7` after its
 sole reader `f.dz_location = Gator1Data.Index7` was sliced away. The data half
@@ -37,7 +37,7 @@ doubt.
   `Gator<d>Data.Index<n>` tokens (and `Gator<d>Data` table names) its body
   references. Comments are stripped first (the dialect never uses `%` as an
   operator).
-- `prune_adigator_mat` takes an optional third argument (this map). When a
+- `adigatorPruneMat` takes an optional third argument (this map). When a
   function is present in the map, an `Index*` is kept only if its token is in
   the function's referenced set; otherwise **all** `Index*` are kept, exactly as
   before. The `Data*` non-empty rule and the `Index*`-only down-cast (C-3 /
@@ -115,7 +115,7 @@ and in the scanner comment.
   at generation time (the fragile path ADR-0006 deliberately avoided), and a
   finite sample is weaker than the structural argument. Rejected for the same
   reasons ADR-0006 rejected it as the primary gate.
-- **Have `prune_adigator_mat` parse the file itself** instead of taking a
+- **Have `adigatorPruneMat` parse the file itself** instead of taking a
   prebuilt map. Rejected: it would duplicate the per-function block split the
   scanner does and couple the data-struct prune to file I/O; a text-in/struct-out
   scanner plus a map-in prune are each testable in isolation, and (being
