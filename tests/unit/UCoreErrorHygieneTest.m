@@ -156,9 +156,9 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             %
             % `sort` has no `@cada` overload (see ANALYSIS §1.3n/B40), so this
             % fixture evaluates fine on the numeric test inputs and then dies
-            % INSIDE the transformation pass, at the `feval` of the temp
-            % function, with both handles open. Measured stack:
-            % `adigatortempfunc1:5 -> adigator`, at that `feval`.
+            % INSIDE the transformation pass, at the empty trace run's call
+            % to `adigatortempfunc1`, with both handles open. Measured stack:
+            % `adigatortempfunc1:5 -> adigator`, at that call.
             %
             % TWO ways this could silently stop testing its mode, and both are
             % guarded below. (a) `sort` starts working -- caught by requiring
@@ -272,21 +272,25 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
         end
 
         function subfunctionScratchFilesStayOutOfTheWorkingFolder(tc)
-            % #274, the remaining shared file: a user function with a
-            % subfunction had its scratch file written as
-            % adigatortempsubfunc<k>.m in the CURRENT folder (opened 'w+',
-            % then deleted), so two sessions in one working folder clobbered
-            % each other's subfunction text. It now goes into the call's own
-            % temp dir. Stand in for the other session with a file of that name
-            % in the working folder; a generation must leave it untouched and
-            % still produce the right derivative, which shows the subfunction
-            % reached the derivative file.
-            other = 'adigatortempsubfunc2.m';
+            % #274, the remaining shared file: with UNROLL on, a user function
+            % with a subfunction had its scratch file written as
+            % adigatortempsubfunc<k>.m (k = the subfunction's FunID) in the
+            % CURRENT folder, opened 'w+' and later deleted, so two sessions in
+            % one working folder clobbered each other's subfunction text. It
+            % now goes into the call's own temp dir. Stand in for the other
+            % session with files of that name in the working folder (k = 2..4,
+            % so the test does not hinge on hygsub's FunID); a generation must
+            % leave them untouched and still produce the right derivative.
+            ks = 2:4;
+            others = arrayfun(@(k) sprintf('adigatortempsubfunc%d.m', k), ks, ...
+                'UniformOutput', false);
             otherText = sprintf('%% another session is writing here\n');
-            fid = fopen(other, 'w');
-            tc.assertGreaterThan(fid, 0, 'could not write the stand-in file');
-            fprintf(fid, '%s', otherText);
-            fclose(fid);
+            for k = 1:numel(others)
+                fid = fopen(others{k}, 'w');
+                tc.assertGreaterThan(fid, 0, 'could not write the stand-in file');
+                fprintf(fid, '%s', otherText);
+                fclose(fid);
+            end
 
             fname = 'adigator_hyg_subfun';
             fid = fopen([fname '.m'], 'w');
@@ -296,25 +300,31 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             fclose(fid);
             rehash;
 
+            % UNROLL explicitly: the scratch file exists only in unrolled mode.
             ax = adigatorCreateDerivInput([3 1], 'x');
-            adigatorGenJacFile(fname, {ax}, struct('overwrite',1,'echo',0), 'Grd');
+            adigatorGenJacFile(fname, {ax}, ...
+                struct('overwrite',1,'echo',0,'unroll',1), 'Grd');
 
-            tc.verifyTrue(isfile(other), ...
-                'a generation deleted adigatortempsubfunc2.m from the working folder (#274)');
-            if isfile(other)
-                tc.verifyEqual(fileread(other), otherText, ...
-                    'a generation overwrote adigatortempsubfunc2.m in the working folder (#274)');
+            for k = 1:numel(others)
+                tc.verifyTrue(isfile(others{k}), sprintf( ...
+                    'a generation deleted %s from the working folder (#274)', others{k}));
+                if isfile(others{k})
+                    tc.verifyEqual(fileread(others{k}), otherText, sprintf( ...
+                        'a generation overwrote %s in the working folder (#274)', others{k}));
+                end
             end
 
             % The subfunction must have gone through the scratch file at all,
-            % or this test pins nothing: its derivative header is printed only
-            % there and copied into a generated file afterwards.
+            % or this test pins nothing. Its unrolled derivative header,
+            % `function ... = ADiGator_hygsub<iter>(`, is written only to that
+            % file and copied into the derivative file afterwards; the rolled
+            % header carries no iteration suffix.
             files = dir('*.m');
-            texts = cellfun(@(f) fileread(f), {files.name}, 'UniformOutput', false);
+            texts = cellfun(@fileread, {files.name}, 'UniformOutput', false);
             tc.assertTrue(any(~cellfun(@isempty, ...
-                regexp(texts, 'function[^\n]*ADiGator_hygsub', 'once'))), ...
-                ['no generated file defines the hygsub derivative, so the ', ...
-                 'subfunction scratch-file path was not exercised']);
+                regexp(texts, 'function[^\n]*ADiGator_hygsub\d', 'once'))), ...
+                ['no generated file defines the unrolled hygsub derivative, so ', ...
+                 'the subfunction scratch-file path was not exercised']);
 
             clear([fname '_Grd']);  rehash;
             x = [0.7; -0.2; 1.3];
