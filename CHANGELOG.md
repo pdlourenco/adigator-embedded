@@ -203,6 +203,18 @@ matter only if you have been tracking `master`.
 
 ### Fixed
 
+- **Two MATLAB sessions can now run `adigator` on one installation at the
+  same time.** Every call worked in one shared folder, `adigatorTempDir` inside
+  the installation, and deleted it when it started and when it finished. So a
+  call could delete the files of a call running in another MATLAB session. It
+  then failed with `Invalid file identifier` from `fprintf`. Each call now works
+  in its own folder under MATLAB's `tempdir` and removes it when it returns, so
+  `adigator` no longer writes into its installation folder, which may be
+  read-only. If the temporary file cannot be opened anyway, the error
+  (`adigator:core:tempFileOpen`) names it. A folder that cannot be created
+  raises `adigator:core:tempDirCreate`, and one that cannot be removed warns
+  under `adigator:core:tempDirRemove`. Those two messages now name the folder.
+
 - **`mod` and `rem` now differentiate correctly when the divisor depends on
   the input.** With a scalar divisor that depends on the variables of
   differentiation — `mod(x, x(1) + c)` — the generated derivative dropped the

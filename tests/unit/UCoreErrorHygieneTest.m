@@ -211,6 +211,64 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
                 'd/dx sum(sin(x)) = cos(x) after a mid-transformation failure');
         end
 
+        function eachCallUsesItsOwnTempDirOutsideTheInstall(tc)
+            % #274: every adigator call used ONE fixed <install>/adigatorTempDir,
+            % deleted on entry and on exit, so two MATLAB processes on one
+            % installation deleted each other's working files mid-call. Each
+            % call now writes into its own tempname folder. Observed, not
+            % assumed: the mid-transformation fixture dies inside
+            % adigatortempfunc1, the file adigator writes into its temp dir, so
+            % the failing stack frame names that dir. Two calls must name two
+            % different dirs, neither inside the installation, and each must be
+            % gone once its call has returned (B16 release, ADR-0011).
+            mid = 'adigator_hyg_tmpdir_bad';
+            writeUserFunction(mid, 'y = sort(x);');
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            root = fileparts(which('adigator'));
+
+            dirs = cell(1, 2);
+            for k = 1:2
+                dirs{k} = tempDirOfFailedCall(tc, mid, ax);
+                tc.verifyFalse(isfolder(dirs{k}), sprintf( ...
+                    'call %d left its temp dir %s behind', k, dirs{k}));
+                tc.verifyFalse(startsWith(dirs{k}, [root filesep]), sprintf( ...
+                    'call %d wrote its temp files inside the installation (%s)', ...
+                    k, dirs{k}));
+            end
+            tc.verifyNotEqual(dirs{1}, dirs{2}, ...
+                'two calls must not share a temp dir (#274)');
+        end
+
+        function callLeavesTheInstallTempDirAlone(tc)
+            % #274, the failure as reported: a call deleted <install>/adigatorTempDir
+            % on entry even while another process was working in it. Stand in
+            % for that process with a file in the folder; a generation must
+            % leave it where it is.
+            root = fileparts(which('adigator'));
+            shared = fullfile(root, 'adigatorTempDir');
+            sentinel = fullfile(shared, 'adigator_hyg_other_process.txt');
+            if isfolder(shared)
+                tc.addTeardown(@() deleteIfPresent(sentinel));
+            else
+                [ok, ~] = mkdir(shared);
+                tc.assumeTrue(ok, ['the installation folder is not writable, ', ...
+                    'so no other call could have a temp dir there']);
+                tc.addTeardown(@() removeFolderIfPresent(shared));
+            end
+            fid = fopen(sentinel, 'w');
+            tc.assertGreaterThan(fid, 0, 'could not write the sentinel file');
+            fprintf(fid, 'another process is working here\n');
+            fclose(fid);
+
+            fname = 'adigator_hyg_shared_ok';
+            writeUserFunction(fname, 'y = sum(sin(x));');
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            adigatorGenJacFile(fname, {ax}, struct('overwrite',1,'echo',0), 'Grd');
+
+            tc.verifyTrue(isfile(sentinel), ...
+                'a generation deleted <install>/adigatorTempDir (#274)');
+        end
+
         function strayTransformGlobalAlwaysCaught(tc)
             % Guard the strict invariant predicate so it cannot pass vacuously:
             % after R11/#54 (ADR-0015) ANY surviving transformation global is a
@@ -284,6 +342,36 @@ assert(fid > 0, 'could not open fixture file %s.m for writing', fname);
 fprintf(fid, 'function y = %s(x)\n%s\nend\n', fname, bodyLine);
 fclose(fid);
 rehash;
+end
+
+function d = tempDirOfFailedCall(tc, fname, ax)
+% Run a generation that fails inside the transformation pass and return the
+% folder of the temp file it was executing (adigatortempfunc1), read off the
+% error's stack.
+err = MException.empty;
+try
+    adigatorGenJacFile(fname, {ax}, struct('overwrite',1,'echo',0), 'Grd');
+catch caught
+    err = caught;
+end
+tc.assertNotEmpty(err, ['`sort` must still have no @cada overload, or this ', ...
+    'fixture no longer fails inside the transformation pass.']);
+hit = find(strcmp({err.stack.name}, 'adigatortempfunc1'), 1);
+tc.assertNotEmpty(hit, ['the failure must come from adigatortempfunc1, the ', ...
+    'temp file, or its stack cannot name the temp dir.']);
+d = fileparts(err.stack(hit).file);
+end
+
+function deleteIfPresent(f)
+if isfile(f)
+    delete(f);
+end
+end
+
+function removeFolderIfPresent(d)
+if isfolder(d)
+    rmdir(d, 's');
+end
 end
 
 function [globals0, path0, fids0] = snapshotSession()

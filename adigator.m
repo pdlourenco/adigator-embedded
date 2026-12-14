@@ -187,7 +187,7 @@ if exist(ADiGator_GeneratedFiles.mat,'file') %v2.0 - cleanup to refer to the fil
 end
 
 
-[~,adigatorTempDir] = filekeeping();
+adigatorTempDir = filekeeping();
 % The temp dir now exists and is on the path; register release of it and of every
 % handle adigator opens during this call (the delta against the entry snapshot)
 % for every exit. Captured BY VALUE, no global declaration (see the note above).
@@ -587,7 +587,14 @@ for Fcount = 1:FunCount
   ADIGATOR.SVACOUNT = 0; ADIGATOR.SVRCOUNT = 0;
   DerNumber  = FunctionInfo(Fcount).DERNUMBER;
   TempFunStr = sprintf('adigatortempfunc%1.0d',Fcount);
-  Tfid = fopen([adigatorTempDir,filesep,TempFunStr,'.m'],'w+');
+  TempFileName = fullfile(adigatorTempDir,[TempFunStr,'.m']);
+  Tfid = fopen(TempFileName,'w+');
+  if Tfid < 0
+    % #274: fail here, naming the file, rather than in the fprintf below with
+    % MATLAB's "Invalid file identifier".
+    error('adigator:core:tempFileOpen', ...
+      'Could not open temporary file %s for writing.', TempFileName);
+  end
   % Function Header
   fprintf(Tfid,['function [adigatorFunInfo, adigatorOutputs] = ',...
     TempFunStr,'(adigatorFunInfo,adigatorInputs)\n']);
@@ -1043,7 +1050,8 @@ if ~isempty(tdir) && exist(tdir,'dir')
   warning(ws);
   [sflag,msg] = rmdir(tdir,'s');
   if ~sflag
-    warning('Could not remove old temp directory -- message produced: %s',msg);
+    warning('adigator:core:tempDirRemove', ...
+      'Could not remove temp directory %s -- message produced: %s',tdir,msg);
   end
 end
 end
@@ -1087,24 +1095,19 @@ end
 end
 
 %% ~~~~~~~~~~~~~~~~~~~~~~~~~~ FILEKEEPING ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ %%
-function [SoftwareLocation,adigatorTempDir] = filekeeping()
-SoftwareLocation = which('adigator');
-SoftwareLocation = SoftwareLocation(1:end-11);
-% Delete any previously created dummy files
-adigatorTempDir = [SoftwareLocation,filesep,'adigatorTempDir',filesep];
-if exist(adigatorTempDir,'dir')
-  P = path;
-  if ~isempty(strfind(P,[adigatorTempDir(1:end-1),':']))
-    rmpath(adigatorTempDir);
-  end
-  [sflag,msg] = rmdir(adigatorTempDir,'s');
-  if ~sflag
-    warning('Could not remove old temp directory -- message produced: %s',msg);
-  end
-end
+function adigatorTempDir = filekeeping()
+% Create this call's own temp dir and put it on the path (#274). tempname gives
+% a fresh, unique folder under tempdir for every call, so two MATLAB processes
+% running adigator on one installation no longer share -- and delete -- one
+% fixed <install>/adigatorTempDir, and adigator no longer writes into its
+% installation folder, which may be read-only. adigatorReleaseResources removes
+% the dir and its path entry on every exit (B16, ADR-0011).
+adigatorTempDir = tempname;
 [sflag,msg] = mkdir(adigatorTempDir);
 if ~sflag
-  error('Could not create temp directory -- message produced: %s',msg);
+  error('adigator:core:tempDirCreate', ...
+    'Could not create temp directory %s -- message produced: %s', ...
+    adigatorTempDir, msg);
 end
 addpath(adigatorTempDir);
 rehash
