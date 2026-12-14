@@ -188,6 +188,9 @@ end
 
 
 adigatorTempDir = filekeeping();
+% #274: the per-call scratch files for subfunctions (adigatorFunctionInitialize)
+% go here too, not into the current folder, which another session may share.
+ADIGATOR.TEMPDIR = adigatorTempDir;
 % The temp dir now exists and is on the path; register release of it and of every
 % handle adigator opens during this call (the delta against the entry snapshot)
 % for every exit. Captured BY VALUE, no global declaration (see the note above).
@@ -973,7 +976,7 @@ if ~ADIGATOR.OPTIONS.UNROLL
 end
 if ADIGATOR.OPTIONS.UNROLL
   for Fcount = 2:FunCount
-    tempfilename = sprintf('adigatortempsubfunc%1.0f.m',Fcount);
+    tempfilename = fullfile(adigatorTempDir,sprintf('adigatortempsubfunc%1.0f.m',Fcount));
     if exist(tempfilename,'file')
       tfid = FunctionInfo(Fcount).TempFID;
       frewind(tfid);

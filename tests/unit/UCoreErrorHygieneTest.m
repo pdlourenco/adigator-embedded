@@ -146,18 +146,19 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             % actually about. Every failure injected elsewhere in this repo --
             % this class's undefined-variable fixture and all three
             % `mcGenNegative` variants -- dies in adigator's INITIAL TEST
-            % EVALUATION of the user function (`adigator.m:246`), which happens
-            % before `Tfid` (`:556`) and `Dfid` (`:748`) are ever opened.
+            % EVALUATION of the user function (the `eval(TestEvalStr)` in
+            % `adigator.m`), which happens before `Tfid` (the per-function temp
+            % file) and `Dfid` (the derivative file) are ever opened.
             % Measured, not assumed: that fixture's stack is
-            % `badfx:2 -> adigator:242`. So none of them leaves adigator's own
+            % `badfx:2 -> adigator`, at that `eval`. So none of them leaves adigator's own
             % handles open, and none of them can reach a closed-print-FID
             % hazard -- the very thing that motivated pinning re-entry.
             %
             % `sort` has no `@cada` overload (see ANALYSIS §1.3n/B40), so this
             % fixture evaluates fine on the numeric test inputs and then dies
-            % INSIDE the transformation pass, at `adigator:775`, with both
-            % handles open. Measured stack: `adigatortempfunc1:5 ->
-            % adigator:775`.
+            % INSIDE the transformation pass, at the `feval` of the temp
+            % function, with both handles open. Measured stack:
+            % `adigatortempfunc1:5 -> adigator`, at that `feval`.
             %
             % TWO ways this could silently stop testing its mode, and both are
             % guarded below. (a) `sort` starts working -- caught by requiring
@@ -165,14 +166,14 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             % refusal for unoverloaded operations lands during the initial scan
             % -- a plausible near-term change, since B40's own fix direction is
             % adding named refusals -- the failure site moves back into the
-            % `:242` region and this method degrades into a duplicate of
+            % initial-evaluation region and this method degrades into a duplicate of
             % `generationSucceedsAfterAFailedGeneration` while staying green.
             % That is precisely the failure this method was added to fix, one
             % step removed, so it is guarded by the stack rather than assumed:
             % `adigatortempfunc1` is the file adigator writes through `Tfid`,
             % so it cannot appear on the stack before that handle is open. That
             % is a direct test of "handles were open" and is less brittle than
-            % pinning `:775`.
+            % pinning a line number.
             good = 'adigator_hyg_midfail_ok';
             mid  = 'adigator_hyg_midfail_bad';
             writeUserFunction(good, 'y = sum(sin(x));');
@@ -268,6 +269,58 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
 
             tc.verifyTrue(isfile(sentinel), ...
                 'a generation deleted <install>/adigatorTempDir (#274)');
+        end
+
+        function subfunctionScratchFilesStayOutOfTheWorkingFolder(tc)
+            % #274, the remaining shared file: a user function with a
+            % subfunction had its scratch file written as
+            % adigatortempsubfunc<k>.m in the CURRENT folder (opened 'w+',
+            % then deleted), so two sessions in one working folder clobbered
+            % each other's subfunction text. It now goes into the call's own
+            % temp dir. Stand in for the other session with a file of that name
+            % in the working folder; a generation must leave it untouched and
+            % still produce the right derivative, which shows the subfunction
+            % reached the derivative file.
+            other = 'adigatortempsubfunc2.m';
+            otherText = sprintf('%% another session is writing here\n');
+            fid = fopen(other, 'w');
+            tc.assertGreaterThan(fid, 0, 'could not write the stand-in file');
+            fprintf(fid, '%s', otherText);
+            fclose(fid);
+
+            fname = 'adigator_hyg_subfun';
+            fid = fopen([fname '.m'], 'w');
+            tc.assertGreaterThan(fid, 0, 'could not write the fixture');
+            fprintf(fid, ['function y = %s(x)\ny = sum(hygsub(x));\nend\n', ...
+                'function z = hygsub(x)\nz = sin(x);\nend\n'], fname);
+            fclose(fid);
+            rehash;
+
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            adigatorGenJacFile(fname, {ax}, struct('overwrite',1,'echo',0), 'Grd');
+
+            tc.verifyTrue(isfile(other), ...
+                'a generation deleted adigatortempsubfunc2.m from the working folder (#274)');
+            if isfile(other)
+                tc.verifyEqual(fileread(other), otherText, ...
+                    'a generation overwrote adigatortempsubfunc2.m in the working folder (#274)');
+            end
+
+            % The subfunction must have gone through the scratch file at all,
+            % or this test pins nothing: its derivative header is printed only
+            % there and copied into a generated file afterwards.
+            files = dir('*.m');
+            texts = cellfun(@(f) fileread(f), {files.name}, 'UniformOutput', false);
+            tc.assertTrue(any(~cellfun(@isempty, ...
+                regexp(texts, 'function[^\n]*ADiGator_hygsub', 'once'))), ...
+                ['no generated file defines the hygsub derivative, so the ', ...
+                 'subfunction scratch-file path was not exercised']);
+
+            clear([fname '_Grd']);  rehash;
+            x = [0.7; -0.2; 1.3];
+            Grd = feval([fname '_Grd'], x);
+            tc.verifyEqual(Grd, cos(x), 'AbsTol', 1e-12, ...
+                'd/dx sum(sin(x)) through a subfunction = cos(x)');
         end
 
         function strayTransformGlobalAlwaysCaught(tc)

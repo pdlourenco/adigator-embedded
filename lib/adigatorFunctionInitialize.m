@@ -329,9 +329,15 @@ elseif ADIGATOR.OPTIONS.UNROLL && FunID > 1
       if FunID > 1
         FunctionInfo(FunID).Iteration.CallerID = [ADIGATOR.PRINT.FID ADIGATOR.RUNFLAG];
         ADIGATOR.RUNFLAG = 2;
-        TempFileName = sprintf('adigatortempsubfunc%1.0f.m',FunID);
+        % #274: in this call's own temp dir, not the current folder.
+        TempFileName = fullfile(ADIGATOR.TEMPDIR, ...
+          sprintf('adigatortempsubfunc%1.0f.m',FunID));
         if CallCount == 1
           tempfid = fopen(TempFileName,'w+');
+          if tempfid < 0
+            error('adigator:core:tempFileOpen', ...
+              'Could not open temporary file %s for writing.', TempFileName);
+          end
           FunctionInfo(FunID).TempFID = tempfid;
           ADIGATOR.PRINT.FID = tempfid;
         else

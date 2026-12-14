@@ -203,16 +203,18 @@ matter only if you have been tracking `master`.
 
 ### Fixed
 
-- **`adigator` calls in two MATLAB sessions no longer delete each other's
-  temp folder.** Every call worked in one shared folder, `adigatorTempDir`
-  inside the installation, and deleted it when it started and when it finished.
-  So a call could delete the files of a call running in another MATLAB session,
-  and then fail with `Invalid file identifier` from `fprintf`. Each call now
-  works in its own folder under MATLAB's `tempdir` and removes it when it
-  returns, so `adigator` no longer writes into its installation folder, which
-  may be read-only. Sessions should still run from different working folders:
-  a function with subfunctions still gets fixed-name scratch files in the
-  current folder. If the temporary file cannot be opened anyway, the error
+- **Two MATLAB sessions can now run `adigator` at the same time, on one
+  installation and from one working folder.** Every call worked in one shared
+  folder, `adigatorTempDir` inside the installation, and deleted it when it
+  started and when it finished, so a call could delete the files of a call
+  running in another MATLAB session and then fail with `Invalid file
+  identifier` from `fprintf`. A function with subfunctions also had fixed-name
+  scratch files (`adigatortempsubfunc<k>.m`) written into, and deleted from,
+  the current folder, which two sessions there would overwrite. Each call now
+  keeps all of its scratch files in its own folder under MATLAB's `tempdir` and
+  removes it when it returns, so `adigator` no longer writes into its
+  installation folder, which may be read-only, nor leaves scratch files in
+  yours. If a temporary file cannot be opened anyway, the error
   (`adigator:core:tempFileOpen`) names it. A folder that cannot be created
   raises `adigator:core:tempDirCreate`, and one that cannot be removed warns
   under `adigator:core:tempDirRemove`. Those two messages now name the folder.
