@@ -146,18 +146,19 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             % actually about. Every failure injected elsewhere in this repo --
             % this class's undefined-variable fixture and all three
             % `mcGenNegative` variants -- dies in adigator's INITIAL TEST
-            % EVALUATION of the user function (`adigator.m:246`), which happens
-            % before `Tfid` (`:556`) and `Dfid` (`:748`) are ever opened.
+            % EVALUATION of the user function (the `eval(TestEvalStr)` in
+            % `adigator.m`), which happens before `Tfid` (the per-function temp
+            % file) and `Dfid` (the derivative file) are ever opened.
             % Measured, not assumed: that fixture's stack is
-            % `badfx:2 -> adigator:242`. So none of them leaves adigator's own
+            % `badfx:2 -> adigator`, at that `eval`. So none of them leaves adigator's own
             % handles open, and none of them can reach a closed-print-FID
             % hazard -- the very thing that motivated pinning re-entry.
             %
             % `sort` has no `@cada` overload (see ANALYSIS §1.3n/B40), so this
             % fixture evaluates fine on the numeric test inputs and then dies
-            % INSIDE the transformation pass, at `adigator:775`, with both
-            % handles open. Measured stack: `adigatortempfunc1:5 ->
-            % adigator:775`.
+            % INSIDE the transformation pass, at the empty trace run's call
+            % to `adigatortempfunc1`, with both handles open. Measured stack:
+            % `adigatortempfunc1:5 -> adigator`, at that call.
             %
             % TWO ways this could silently stop testing its mode, and both are
             % guarded below. (a) `sort` starts working -- caught by requiring
@@ -165,14 +166,14 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             % refusal for unoverloaded operations lands during the initial scan
             % -- a plausible near-term change, since B40's own fix direction is
             % adding named refusals -- the failure site moves back into the
-            % `:242` region and this method degrades into a duplicate of
+            % initial-evaluation region and this method degrades into a duplicate of
             % `generationSucceedsAfterAFailedGeneration` while staying green.
             % That is precisely the failure this method was added to fix, one
             % step removed, so it is guarded by the stack rather than assumed:
             % `adigatortempfunc1` is the file adigator writes through `Tfid`,
             % so it cannot appear on the stack before that handle is open. That
             % is a direct test of "handles were open" and is less brittle than
-            % pinning `:775`.
+            % pinning a line number.
             good = 'adigator_hyg_midfail_ok';
             mid  = 'adigator_hyg_midfail_bad';
             writeUserFunction(good, 'y = sum(sin(x));');
@@ -209,6 +210,127 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
             Grd = feval([good '_Grd'], x);
             tc.verifyEqual(Grd, cos(x), 'AbsTol', 1e-12, ...
                 'd/dx sum(sin(x)) = cos(x) after a mid-transformation failure');
+        end
+
+        function eachCallUsesItsOwnTempDirOutsideTheInstall(tc)
+            % #274: every adigator call used ONE fixed <install>/adigatorTempDir,
+            % deleted on entry and on exit, so two MATLAB processes on one
+            % installation deleted each other's working files mid-call. Each
+            % call now writes into its own tempname folder. Observed, not
+            % assumed: the mid-transformation fixture dies inside
+            % adigatortempfunc1, the file adigator writes into its temp dir, so
+            % the failing stack frame names that dir. Two calls must name two
+            % different dirs, neither inside the installation, and each must be
+            % gone once its call has returned (B16 release, ADR-0011).
+            mid = 'adigator_hyg_tmpdir_bad';
+            writeUserFunction(mid, 'y = sort(x);');
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            root = fileparts(which('adigator'));
+
+            dirs = cell(1, 2);
+            for k = 1:2
+                dirs{k} = tempDirOfFailedCall(tc, mid, ax);
+                tc.verifyFalse(isfolder(dirs{k}), sprintf( ...
+                    'call %d left its temp dir %s behind', k, dirs{k}));
+                tc.verifyFalse(startsWith(dirs{k}, [root filesep]), sprintf( ...
+                    'call %d wrote its temp files inside the installation (%s)', ...
+                    k, dirs{k}));
+            end
+            tc.verifyNotEqual(dirs{1}, dirs{2}, ...
+                'two calls must not share a temp dir (#274)');
+        end
+
+        function callLeavesTheInstallTempDirAlone(tc)
+            % #274, the failure as reported: a call deleted <install>/adigatorTempDir
+            % on entry even while another process was working in it. Stand in
+            % for that process with a file in the folder; a generation must
+            % leave it where it is.
+            root = fileparts(which('adigator'));
+            shared = fullfile(root, 'adigatorTempDir');
+            sentinel = fullfile(shared, 'adigator_hyg_other_process.txt');
+            if isfolder(shared)
+                tc.addTeardown(@() deleteIfPresent(sentinel));
+            else
+                [ok, ~] = mkdir(shared);
+                tc.assumeTrue(ok, ['the installation folder is not writable, ', ...
+                    'so no other call could have a temp dir there']);
+                tc.addTeardown(@() removeFolderIfPresent(shared));
+            end
+            fid = fopen(sentinel, 'w');
+            tc.assumeGreaterThan(fid, 0, ['could not write into ', shared, ...
+                ', so no other call could have its temp files there']);
+            fprintf(fid, 'another process is working here\n');
+            fclose(fid);
+
+            fname = 'adigator_hyg_shared_ok';
+            writeUserFunction(fname, 'y = sum(sin(x));');
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            adigatorGenJacFile(fname, {ax}, struct('overwrite',1,'echo',0), 'Grd');
+
+            tc.verifyTrue(isfile(sentinel), ...
+                'a generation deleted <install>/adigatorTempDir (#274)');
+        end
+
+        function subfunctionScratchFilesStayOutOfTheWorkingFolder(tc)
+            % #274, the remaining shared file: with UNROLL on, a user function
+            % with a subfunction had its scratch file written as
+            % adigatortempsubfunc<k>.m (k = the subfunction's FunID) in the
+            % CURRENT folder, opened 'w+' and later deleted, so two sessions in
+            % one working folder clobbered each other's subfunction text. It
+            % now goes into the call's own temp dir. Stand in for the other
+            % session with files of that name in the working folder (k = 2..4,
+            % so the test does not hinge on hygsub's FunID); a generation must
+            % leave them untouched and still produce the right derivative.
+            ks = 2:4;
+            others = arrayfun(@(k) sprintf('adigatortempsubfunc%d.m', k), ks, ...
+                'UniformOutput', false);
+            otherText = sprintf('%% another session is writing here\n');
+            for k = 1:numel(others)
+                fid = fopen(others{k}, 'w');
+                tc.assertGreaterThan(fid, 0, 'could not write the stand-in file');
+                fprintf(fid, '%s', otherText);
+                fclose(fid);
+            end
+
+            fname = 'adigator_hyg_subfun';
+            fid = fopen([fname '.m'], 'w');
+            tc.assertGreaterThan(fid, 0, 'could not write the fixture');
+            fprintf(fid, ['function y = %s(x)\ny = sum(hygsub(x));\nend\n', ...
+                'function z = hygsub(x)\nz = sin(x);\nend\n'], fname);
+            fclose(fid);
+            rehash;
+
+            % UNROLL explicitly: the scratch file exists only in unrolled mode.
+            ax = adigatorCreateDerivInput([3 1], 'x');
+            adigatorGenJacFile(fname, {ax}, ...
+                struct('overwrite',1,'echo',0,'unroll',1), 'Grd');
+
+            for k = 1:numel(others)
+                tc.verifyTrue(isfile(others{k}), sprintf( ...
+                    'a generation deleted %s from the working folder (#274)', others{k}));
+                if isfile(others{k})
+                    tc.verifyEqual(fileread(others{k}), otherText, sprintf( ...
+                        'a generation overwrote %s in the working folder (#274)', others{k}));
+                end
+            end
+
+            % The subfunction must have gone through the scratch file at all,
+            % or this test pins nothing. Its unrolled derivative header,
+            % `function ... = ADiGator_hygsub<iter>(`, is written only to that
+            % file and copied into the derivative file afterwards; the rolled
+            % header carries no iteration suffix.
+            files = dir('*.m');
+            texts = cellfun(@fileread, {files.name}, 'UniformOutput', false);
+            tc.assertTrue(any(~cellfun(@isempty, ...
+                regexp(texts, 'function[^\n]*ADiGator_hygsub\d', 'once'))), ...
+                ['no generated file defines the unrolled hygsub derivative, so ', ...
+                 'the subfunction scratch-file path was not exercised']);
+
+            clear([fname '_Grd']);  rehash;
+            x = [0.7; -0.2; 1.3];
+            Grd = feval([fname '_Grd'], x);
+            tc.verifyEqual(Grd, cos(x), 'AbsTol', 1e-12, ...
+                'd/dx sum(sin(x)) through a subfunction = cos(x)');
         end
 
         function strayTransformGlobalAlwaysCaught(tc)
@@ -284,6 +406,36 @@ assert(fid > 0, 'could not open fixture file %s.m for writing', fname);
 fprintf(fid, 'function y = %s(x)\n%s\nend\n', fname, bodyLine);
 fclose(fid);
 rehash;
+end
+
+function d = tempDirOfFailedCall(tc, fname, ax)
+% Run a generation that fails inside the transformation pass and return the
+% folder of the temp file it was executing (adigatortempfunc1), read off the
+% error's stack.
+err = MException.empty;
+try
+    adigatorGenJacFile(fname, {ax}, struct('overwrite',1,'echo',0), 'Grd');
+catch caught
+    err = caught;
+end
+tc.assertNotEmpty(err, ['`sort` must still have no @cada overload, or this ', ...
+    'fixture no longer fails inside the transformation pass.']);
+hit = find(strcmp({err.stack.name}, 'adigatortempfunc1'), 1);
+tc.assertNotEmpty(hit, ['the failure must come from adigatortempfunc1, the ', ...
+    'temp file, or its stack cannot name the temp dir.']);
+d = fileparts(err.stack(hit).file);
+end
+
+function deleteIfPresent(f)
+if isfile(f)
+    delete(f);
+end
+end
+
+function removeFolderIfPresent(d)
+if isfolder(d)
+    rmdir(d, 's');
+end
 end
 
 function [globals0, path0, fids0] = snapshotSession()

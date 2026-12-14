@@ -10,6 +10,8 @@
 *_RGrd.mat
 *_JtV.mat
 adigatortempfunc*.m
+adigatortempsubfunc*.m
+adigatorTempDir/
 
 # MATLAB Coder / build output (codegen examples, SCodegenTest, R15 codegen-equiv).
 codegen/
