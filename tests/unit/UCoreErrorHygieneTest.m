@@ -256,7 +256,8 @@ classdef UCoreErrorHygieneTest < matlab.unittest.TestCase
                 tc.addTeardown(@() removeFolderIfPresent(shared));
             end
             fid = fopen(sentinel, 'w');
-            tc.assertGreaterThan(fid, 0, 'could not write the sentinel file');
+            tc.assumeGreaterThan(fid, 0, ['could not write into ', shared, ...
+                ', so no other call could have its temp files there']);
             fprintf(fid, 'another process is working here\n');
             fclose(fid);
 
