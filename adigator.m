@@ -1054,7 +1054,8 @@ if ~isempty(tdir) && exist(tdir,'dir')
   [sflag,msg] = rmdir(tdir,'s');
   if ~sflag
     warning('adigator:core:tempDirRemove', ...
-      'Could not remove temp directory %s -- message produced: %s',tdir,msg);
+      'Could not remove temp directory %s -- message produced: %s', ...
+      tdir, strtrim(msg));
   end
 end
 end
@@ -1110,7 +1111,7 @@ adigatorTempDir = tempname;
 if ~sflag
   error('adigator:core:tempDirCreate', ...
     'Could not create temp directory %s -- message produced: %s', ...
-    adigatorTempDir, msg);
+    adigatorTempDir, strtrim(msg));
 end
 addpath(adigatorTempDir);
 rehash
